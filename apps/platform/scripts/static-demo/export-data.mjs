@@ -1,6 +1,6 @@
 // Saves the fictional demo family from a running local stack for the static demo.
 // Usage: node scripts/static-demo/export-data.mjs
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const BASE = 'http://localhost:3000';
 const { password } = JSON.parse(
@@ -33,5 +33,31 @@ const data = {
     child_ref_list: (child_ref_list ?? []).map(({ ref }) => ({ ref })),
   })),
 };
+// Profile details, life events and photos of each person, exactly as the profile page receives them.
+data.profiles = {};
+mkdirSync(new URL('./photos/', import.meta.url), { recursive: true });
+for (const { handle } of data.people) {
+  const profile = await get(`people/${handle}/profile`);
+  data.profiles[handle] = {
+    entries: profile.entries ?? [],
+    events: profile.events ?? [],
+    photos: (profile.photos ?? []).map(({ handle: photo, title, ofPerson, byPerson }) => ({
+      handle: photo,
+      title,
+      ofPerson,
+      byPerson,
+    })),
+  };
+  for (const photo of data.profiles[handle].photos) {
+    const image = await fetch(`${BASE}/api/trees/1/media/${photo.handle}/thumbnail`, {
+      headers: { cookie },
+    });
+    if (image.ok)
+      writeFileSync(
+        new URL(`./photos/${photo.handle}.jpg`, import.meta.url),
+        Buffer.from(await image.arrayBuffer()),
+      );
+  }
+}
 writeFileSync(new URL('./data.json', import.meta.url), `${JSON.stringify(data)}\n`);
 console.log(`${data.people.length} people, ${data.families.length} families`);

@@ -1,6 +1,7 @@
 import { foreignOriginResponse, isForeignOrigin } from '@/lib/http/origin';
 import { NextResponse } from 'next/server';
 
+import { recordUpload } from '@/lib/profile/server';
 import { resolveTreeAccess } from '@/lib/auth/tree-access';
 import { SyncTokenGrampsBroker } from '@/lib/gramps/broker';
 import { GenealogyOperations } from '@/lib/gramps/operations';
@@ -66,6 +67,12 @@ export async function POST(request: Request, context: RouteContext) {
     const media = await new GenealogyOperations(
       new SyncTokenGrampsBroker(async () => access.syncToken),
     ).createMedia(access, file, file.type);
+    const created = (Array.isArray(media) ? media[0] : media) as { handle?: string } | undefined;
+    // Remembers who uploaded it, for that member's profile. A failure here keeps the upload.
+    if (created?.handle)
+      await recordUpload(access.productTreeId, created.handle, access.userId).catch((error) =>
+        console.error('Upload owner could not be recorded', error),
+      );
     return NextResponse.json({ media }, { status: 201 });
   } catch (error) {
     return failure(error);

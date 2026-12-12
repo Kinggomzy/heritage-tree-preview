@@ -1,3 +1,4 @@
+import { deleteTreeProfileData } from '@/lib/profile/server';
 import { disableTree } from '@/lib/gramps/provisioning';
 import config from '../../../../../payload.config';
 import { getPayload } from 'payload';
@@ -212,6 +213,7 @@ export async function DELETE(request: Request, context: RouteContext) {
       { status: 502 },
     );
   }
+  await deleteTreeProfileData(treeId);
   await result.payload.delete({ collection: 'family-trees', id: treeId, overrideAccess: true });
   await auth.api.deleteOrganization({
     headers: result.requestHeaders,

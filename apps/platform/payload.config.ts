@@ -21,6 +21,7 @@ import { NotificationPreferences } from './src/payload/collections/NotificationP
 import { ProductAccess } from './src/payload/collections/ProductAccess';
 import { RevisionOperations } from './src/payload/collections/RevisionOperations';
 import { MergeOperations } from './src/payload/collections/MergeOperations';
+import { MediaUploads, PersonProfiles, PhotoLikes } from './src/payload/collections/Profiles';
 import { productUserEndpoints } from './src/payload/product-users';
 import {
   Contacts,
@@ -100,6 +101,9 @@ export default buildConfig({
     ProductAccess,
     RevisionOperations,
     MergeOperations,
+    PersonProfiles,
+    PhotoLikes,
+    MediaUploads,
   ],
   globals: [BrandSettings, Navigation, SiteSettings],
   endpoints: [crmExportEndpoint, ...productUserEndpoints],
