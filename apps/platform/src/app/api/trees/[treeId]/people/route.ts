@@ -4,6 +4,7 @@ import { resolveTreeAccess } from '@/lib/auth/tree-access';
 import { assertTreeCapability, hasTreeCapability } from '@/lib/auth/capabilities';
 import { SyncTokenGrampsBroker } from '@/lib/gramps/broker';
 import { GenealogyOperations } from '@/lib/gramps/operations';
+import { listPeopleView } from '@/lib/gramps/people-view';
 import { visibleRecords } from '@/lib/gramps/privacy';
 
 type RouteContext = { params: Promise<{ treeId: string }> };
@@ -25,15 +26,20 @@ function responseFor(error: unknown) {
   return NextResponse.json({ error: 'The genealogy service is unavailable.' }, { status: 502 });
 }
 
-export async function GET(_request: Request, context: RouteContext) {
+export async function GET(request: Request, context: RouteContext) {
   try {
     const { treeId } = await context.params;
     const access = await resolveTreeAccess(treeId);
     const broker = new SyncTokenGrampsBroker(async () => access.syncToken);
     const people = await new GenealogyOperations(broker).listPeople(access);
+    const { items, ...paging } = listPeopleView(
+      visibleRecords(access.role, people),
+      new URL(request.url).searchParams,
+    );
     return NextResponse.json(
       {
-        people: visibleRecords(access.role, people),
+        people: items,
+        ...paging,
         capabilities: { edit: hasTreeCapability(access.role, 'edit') },
       },
       { headers: { 'Cache-Control': 'private, no-store' } },

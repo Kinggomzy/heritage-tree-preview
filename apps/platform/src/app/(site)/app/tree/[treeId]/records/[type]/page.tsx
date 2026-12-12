@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/icons';
+import { Pagination, paginate } from '@/components/Pagination';
 
 type RecordItem = {
   handle?: string;
@@ -78,7 +79,7 @@ function RecordCollection({ treeId, type }: { treeId: string; type: Kind }) {
   const [sourcesAttempt, setSourcesAttempt] = useState(0);
   const [saving, setSaving] = useState(false);
   const [fieldError, setFieldError] = useState('');
-  const [limit, setLimit] = useState(24);
+  const [page, setPage] = useState(1);
   const formRef = useRef<HTMLFormElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const submitting = useRef(false);
@@ -221,7 +222,7 @@ function RecordCollection({ treeId, type }: { treeId: string; type: Kind }) {
             </div>
           )}
           <ul className="archive-person-list">
-            {records.slice(0, limit).map((record, index) => (
+            {paginate(records, page, 24).items.map((record, index) => (
               <li className="archive-evidence-record" key={record.handle ?? index}>
                 <span className="archive-person-avatar" aria-hidden="true">
                   <Icon name="doc" size={20} />
@@ -241,11 +242,7 @@ function RecordCollection({ treeId, type }: { treeId: string; type: Kind }) {
               </li>
             ))}
           </ul>
-          {records.length > limit && (
-            <button type="button" onClick={() => setLimit((value) => value + 24)}>
-              Show more records
-            </button>
-          )}
+          <Pagination {...paginate(records, page, 24)} onPage={setPage} label="Records pages" />
         </section>
         {canEdit && (
           <aside className="archive-profile archive-person-create">

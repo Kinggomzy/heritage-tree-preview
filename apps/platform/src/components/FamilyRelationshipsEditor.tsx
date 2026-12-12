@@ -38,7 +38,9 @@ export function FamilyRelationshipsEditor({
   const [status, setStatus] = useState('');
   useEffect(() => {
     const controller = new AbortController();
-    void fetch(`/api/trees/${encodeURIComponent(treeId)}/people`, { signal: controller.signal })
+    void fetch(`/api/trees/${encodeURIComponent(treeId)}/people?view=compact`, {
+      signal: controller.signal,
+    })
       .then(async (response) => {
         const data = await response.json();
         if (!response.ok) throw new Error(data.error ?? 'Unable to load people.');

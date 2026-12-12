@@ -1,0 +1,63 @@
+// Bundles the static demo into one folder that any file host can serve.
+// Usage: node scripts/static-demo/build.mjs <output folder>
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const app = fileURLToPath(new URL('../../', import.meta.url));
+const out = process.argv[2];
+if (!out) throw new Error('Give an output folder.');
+// esbuild ships with the workspace's tooling.
+const store = join(app, '../../node_modules/.pnpm');
+const version = readdirSync(store)
+  .filter((name) => /^esbuild@0\.2[5-9]/.test(name))
+  .at(-1);
+const { build } = await import(
+  pathToFileURL(createRequire(join(store, version, 'node_modules/x.js')).resolve('esbuild')).href
+);
+
+mkdirSync(out, { recursive: true });
+await build({
+  entryPoints: [join(app, 'scripts/static-demo/main.tsx')],
+  outfile: join(out, 'app.js'),
+  bundle: true,
+  minify: true,
+  jsx: 'automatic',
+  define: { 'process.env.NODE_ENV': '"production"' },
+  tsconfig: join(app, 'tsconfig.json'),
+  nodePaths: [join(app, 'node_modules')],
+});
+const css = ['src/app/globals.css', 'src/app/premium.css']
+  .map((file) => readFileSync(join(app, file), 'utf8').replace(/@import 'tailwindcss';/, ''))
+  .join('\n');
+writeFileSync(
+  join(out, 'app.css'),
+  `*,*::before,*::after{box-sizing:border-box}body{margin:0}
+:root{--font-display:'Fraunces';--font-body:'Hanken Grotesk'}
+${css}
+.static-demo{max-width:1180px;margin:0 auto;padding:24px 20px 60px}
+.static-demo__notice{font-size:13px;color:var(--muted)}
+.static-demo__notice a{color:var(--moss)}
+`,
+);
+writeFileSync(
+  join(out, 'index.html'),
+  `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heritage Tree — interactive preview</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..600&family=Hanken+Grotesk:wght@400..800&display=swap">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="root"></div>
+<script src="app.js"></script>
+</body>
+</html>
+`,
+);
+console.log('built', out);

@@ -7,7 +7,8 @@ const groups: ReadonlyArray<{ label: string; tools: readonly Tool[] }> = [
   {
     label: 'Build the family',
     tools: [
-      ['Family chart', 'chart', 'tree', 'Ancestors and descendants'],
+      ['Family tree', 'chart', 'tree', 'See everyone as a tree'],
+      ['Relatives', 'relatives', 'users', 'Filter by side and kind'],
       ['Relationships', 'relationships', 'swap', 'How two people connect'],
       ['Fan chart', 'fan', 'fan', 'Ancestors in a circle'],
       ['People', 'people', 'person', 'Everyone in this tree'],

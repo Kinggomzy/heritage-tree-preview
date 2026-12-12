@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/icons';
+import { Pagination, paginate } from '@/components/Pagination';
 type Person = {
   handle: string;
   primary_name?: { first_name?: string; surname_list?: Array<{ surname?: string }> };
@@ -40,7 +41,7 @@ export function FamilyCollection({
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('Loading families…');
   const [formError, setFormError] = useState('');
-  const [limit, setLimit] = useState(24);
+  const [page, setPage] = useState(1);
   const firstParentRef = useRef<HTMLSelectElement>(null);
   const router = useRouter();
   const base = `/app/tree/${encodeURIComponent(treeId)}`;
@@ -58,7 +59,9 @@ export function FamilyCollection({
     void (async () => {
       const responses = await Promise.all([
         fetch(`/api/trees/${encodeURIComponent(treeId)}/families`, { signal: controller.signal }),
-        fetch(`/api/trees/${encodeURIComponent(treeId)}/people`, { signal: controller.signal }),
+        fetch(`/api/trees/${encodeURIComponent(treeId)}/people?view=compact`, {
+          signal: controller.signal,
+        }),
       ]);
       const [familyData, peopleData] = await Promise.all(
         responses.map((response) => response.json()),
@@ -211,7 +214,7 @@ export function FamilyCollection({
             </div>
           )}
           <ul className="archive-person-list">
-            {families.slice(0, limit).map((family) => (
+            {paginate(families, page, 12).items.map((family) => (
               <li key={family.handle}>
                 <Link href={`${base}/families/${encodeURIComponent(family.handle)}`}>
                   <span className="archive-person-avatar" aria-hidden="true">
@@ -233,11 +236,7 @@ export function FamilyCollection({
               </li>
             ))}
           </ul>
-          {families.length > limit && (
-            <button type="button" onClick={() => setLimit((value) => value + 24)}>
-              Show more families
-            </button>
-          )}
+          <Pagination {...paginate(families, page, 12)} onPage={setPage} label="Families pages" />
         </section>
         {canEdit && (!connection || selectedPerson) && (
           <aside className="archive-profile archive-person-create">

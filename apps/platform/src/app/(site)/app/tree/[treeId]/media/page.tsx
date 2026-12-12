@@ -5,6 +5,7 @@ import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { useParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/icons';
+import { Pagination, paginate } from '@/components/Pagination';
 
 type Media = { handle?: string; path?: string; mime?: string; desc?: string };
 const fileTypeNames: Record<string, string> = {
@@ -34,7 +35,7 @@ function MediaLibrary({ treeId }: { treeId: string }) {
   const [removing, setRemoving] = useState(false);
   const [removalError, setRemovalError] = useState('');
   const [selected, setSelected] = useState<Media | null>(null);
-  const [limit, setLimit] = useState(24);
+  const [page, setPage] = useState(1);
   const fileRef = useRef<HTMLInputElement>(null);
   const endpoint = `/api/trees/${encodeURIComponent(treeId)}/media`;
   useEffect(() => {
@@ -213,7 +214,7 @@ function MediaLibrary({ treeId }: { treeId: string }) {
         </section>
       )}
       <ul className="media-gallery">
-        {media.slice(0, limit).map((item, index) => (
+        {paginate(media, page, 24).items.map((item, index) => (
           <li key={item.handle ?? index}>
             {item.handle && item.mime?.startsWith('image/') ? (
               <Image
@@ -259,11 +260,7 @@ function MediaLibrary({ treeId }: { treeId: string }) {
           </li>
         ))}
       </ul>
-      {media.length > limit && (
-        <button type="button" onClick={() => setLimit((value) => value + 24)}>
-          Show more media
-        </button>
-      )}
+      <Pagination {...paginate(media, page, 24)} onPage={setPage} label="Media pages" />
       <ConfirmDialog
         open={Boolean(selected)}
         title="Remove this item?"

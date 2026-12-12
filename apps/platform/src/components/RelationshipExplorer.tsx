@@ -45,7 +45,7 @@ export function RelationshipExplorer({ treeId }: { treeId: string }) {
         throw new Error(permission.error || 'Unable to open relationships.');
       setAllowed(Boolean(permission.capabilities?.calculate));
       if (!permission.capabilities?.calculate) return;
-      const response = await fetch(`/api/trees/${encodeURIComponent(treeId)}/people`, {
+      const response = await fetch(`/api/trees/${encodeURIComponent(treeId)}/people?view=compact`, {
         signal: controller.signal,
       });
       const body = await response.json();

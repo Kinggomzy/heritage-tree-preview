@@ -4,6 +4,8 @@ A private, collaborative family history platform: a Next.js application with a C
 
 This is a preview for local evaluation. It is **not** a production release, and every person, family and document in it is fictional.
 
+**[Try the interactive preview](https://kinggomzy.github.io/heritage-tree-preview/)** — the family tree and relative finder, running in your browser with no setup.
+
 ![Home page](screenshots/home.png)
 
 | Tree workspace | People |
@@ -29,14 +31,15 @@ The development settings use placeholder database passwords and a development se
 ## What is included
 
 - Family trees, people, families, events, places, sources, citations and media
-- Family chart, fan chart and relationship views
+- A visual family tree, fan chart and relationship views
+- A relative finder: maternal or paternal side, generation, exact relationship and more
 - GEDCOM import with preview, and export
 - Roles, invitations, private records, change history, backups
 - Plans, CMS-driven website pages and a lightweight CRM
 
 ## Known limitations
 
-- The people list is not paginated and slows down above about 5,000 people.
+- Very large trees (above about 5,000 people) load slowly.
 - Billing is manual; no payment provider is connected.
 - Emails are printed to the application log instead of being sent.
 

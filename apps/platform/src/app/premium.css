@@ -1177,3 +1177,232 @@ textarea:focus-visible {
     background-position: -200% 0;
   }
 }
+
+/* ---------- family tree ---------- */
+.family-tree {
+  height: clamp(420px, 68vh, 760px);
+  overflow: auto;
+  padding: 40px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background:
+    radial-gradient(var(--line) 0.8px, transparent 0.8px) 0 0 / 20px 20px,
+    var(--surface);
+  cursor: grab;
+}
+.family-tree:active {
+  cursor: grabbing;
+}
+.family-tree:focus-visible {
+  outline: 3px solid var(--moss);
+  outline-offset: 3px;
+}
+.family-tree__sizer {
+  margin: 0 auto;
+}
+.family-tree__canvas {
+  position: relative;
+  transform-origin: top left;
+}
+.family-tree__canvas svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+.family-tree__branch,
+.family-tree__couple {
+  fill: none;
+  stroke: #b8925a;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.family-tree__couple {
+  stroke: var(--moss);
+  stroke-dasharray: 2 7;
+}
+.family-tree__canvas ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.family-tree__card {
+  --tone: 148 163 184;
+  position: absolute;
+  border: 1px solid rgb(var(--tone) / 0.55);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: 0 10px 28px -14px rgb(0 0 0 / 0.8);
+}
+.family-tree__card--female {
+  --tone: 232 168 124;
+}
+.family-tree__card--male {
+  --tone: 110 190 235;
+}
+.family-tree__card--focus {
+  border: 2px solid var(--moss);
+  box-shadow: 0 0 34px -6px rgb(var(--glow) / 0.7);
+}
+.workspace .family-tree__card button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  box-shadow: none;
+  color: var(--foreground);
+  text-align: center;
+}
+.family-tree__avatar {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgb(var(--tone) / 0.2);
+  font-size: 13px;
+}
+.family-tree__card strong {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 13px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.family-tree__card small {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.family-tree__card a {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  color: var(--muted);
+  font-size: 13px;
+  text-decoration: none;
+}
+.family-tree__card a:hover {
+  color: var(--moss);
+}
+.kin-field {
+  flex: 0 1 170px;
+}
+.kin-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 14px;
+  margin-top: 24px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+}
+.kin-controls__person {
+  grid-column: 1 / -1;
+}
+.kin-controls label {
+  font-size: 12px;
+}
+.kin-controls select,
+.kin-field select {
+  width: 100%;
+  min-width: 0;
+}
+.kin-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.kin-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kin-card {
+  --tone: 148 163 184;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-top: 3px solid rgb(var(--tone));
+  border-radius: 14px;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+.kin-card--female {
+  --tone: 232 168 124;
+}
+.kin-card--male {
+  --tone: 110 190 235;
+}
+.kin-card strong {
+  font-size: 12px;
+  color: rgb(var(--tone));
+}
+.kin-card a,
+.kin-card__name {
+  color: var(--foreground);
+  font-family: var(--font-display, Georgia), serif;
+  font-size: 20px;
+}
+.kin-card small {
+  color: var(--muted);
+}
+.workspace .kin-card button {
+  margin-top: auto;
+  font-size: 12px;
+}
+.kin-note {
+  font-size: 12px;
+}
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 24px 0;
+}
+.workspace .pager button {
+  min-width: 44px;
+  min-height: 44px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--foreground);
+  font-size: 13px;
+}
+.workspace .pager button[aria-current='page'] {
+  background: var(--moss);
+  border-color: var(--moss);
+  color: var(--surface);
+}
+.workspace .pager button:disabled {
+  opacity: 0.4;
+}
+.workspace__title + .archive-inline-actions {
+  margin-top: 28px;
+}

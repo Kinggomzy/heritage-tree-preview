@@ -99,6 +99,22 @@ export function GenealogyProfile({
         <span aria-hidden="true">/</span>
         <span aria-current="page">Profile</span>
       </nav>
+      {kind === 'people' && (
+        <nav className="archive-inline-actions" aria-label="Family views">
+          <Link
+            className="archive-action archive-action--outline"
+            href={`${base}/chart?person=${encodeURIComponent(handle)}`}
+          >
+            Family tree
+          </Link>
+          <Link
+            className="archive-action archive-action--outline"
+            href={`${base}/relatives?person=${encodeURIComponent(handle)}`}
+          >
+            Relatives
+          </Link>
+        </nav>
+      )}
       {error ? (
         <section className="archive-empty" data-glow>
           <h1>Unable to open this record</h1>

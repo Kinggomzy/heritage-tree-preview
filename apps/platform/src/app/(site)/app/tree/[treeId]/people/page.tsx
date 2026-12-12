@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/icons';
+import { Pagination } from '@/components/Pagination';
 
 type Person = {
   handle: string;
@@ -32,26 +33,30 @@ function PeopleCollection({ treeId }: { treeId: string }) {
   const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [query, setQuery] = useState('');
-  const [limit, setLimit] = useState(24);
+  const [page, setPage] = useState(1);
+  const [paging, setPaging] = useState({ total: 0, pageCount: 1 });
   const searchRef = useRef<HTMLInputElement>(null);
   const firstNameRef = useRef<HTMLInputElement>(null);
   const [invalidName, setInvalidName] = useState(false);
-  const matches = people.filter((person) =>
-    personName(person).toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()),
-  );
 
   useEffect(() => {
     const controller = new AbortController();
-    void fetch(`/api/trees/${encodeURIComponent(treeId)}/people`, { signal: controller.signal })
+    const search = new URLSearchParams({ page: String(page), q: query.trim() });
+    void fetch(`/api/trees/${encodeURIComponent(treeId)}/people?${search}`, {
+      signal: controller.signal,
+    })
       .then(async (response) => {
         const data = (await response.json()) as {
           people?: Person[];
           error?: string;
           capabilities?: { edit?: boolean };
+          total?: number;
+          pageCount?: number;
         };
         if (!response.ok) throw new Error(data.error ?? 'Unable to load people.');
         if (controller.signal.aborted) return;
         setPeople(data.people ?? []);
+        setPaging({ total: data.total ?? 0, pageCount: data.pageCount ?? 1 });
         setCanEdit(data.capabilities?.edit === true);
         setStatus('');
       })
@@ -65,7 +70,7 @@ function PeopleCollection({ treeId }: { treeId: string }) {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [treeId, attempt]);
+  }, [treeId, attempt, page, query]);
 
   async function addPerson(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -92,12 +97,12 @@ function PeopleCollection({ treeId }: { treeId: string }) {
       });
       const data = (await response.json()) as { person?: Person; error?: string };
       if (!response.ok || !data.person) throw new Error(data.error ?? 'Unable to add this person.');
-      setPeople((current) => [...current, data.person as Person]);
       setFirstName('');
       setSurname('');
       setIsPrivate(true);
       setQuery('');
-      setLimit(people.length + 1);
+      setPage(1);
+      setAttempt((value) => value + 1);
       setStatus(`${personName(data.person)} was added.`);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Unable to add this person.');
@@ -134,7 +139,7 @@ function PeopleCollection({ treeId }: { treeId: string }) {
                 value={query}
                 onChange={(event) => {
                   setQuery(event.target.value);
-                  setLimit(24);
+                  setPage(1);
                 }}
               />
               {query && (
@@ -144,7 +149,7 @@ function PeopleCollection({ treeId }: { treeId: string }) {
                   aria-label="Clear people search"
                   onClick={() => {
                     setQuery('');
-                    setLimit(24);
+                    setPage(1);
                     searchRef.current?.focus();
                   }}
                 >
@@ -158,9 +163,9 @@ function PeopleCollection({ treeId }: { treeId: string }) {
               ? 'Loading people…'
               : loadFailed
                 ? 'People could not be loaded.'
-                : `${matches.length} ${matches.length === 1 ? 'person' : 'people'}${query ? ' matching your search' : ' in this tree'}`}
+                : `${paging.total} ${paging.total === 1 ? 'person' : 'people'}${query ? ' matching your search' : ' in this tree'}`}
           </p>
-          {!loading && !loadFailed && people.length === 0 && (
+          {!loading && !loadFailed && !query && paging.total === 0 && (
             <div className="archive-empty" data-glow>
               <Icon name="tree" size={22} />
               <h2>Start with someone you know</h2>
@@ -172,14 +177,14 @@ function PeopleCollection({ treeId }: { treeId: string }) {
               {canEdit && <a href="#first-name">Add the first person</a>}
             </div>
           )}
-          {!loading && people.length > 0 && matches.length === 0 && (
+          {!loading && !loadFailed && query && paging.total === 0 && (
             <div className="archive-empty" data-glow>
               <h2>No matching names</h2>
               <p>Try a different spelling or clear your search to see everyone.</p>
             </div>
           )}
           <ul className="archive-person-list">
-            {matches.slice(0, limit).map((person) => (
+            {people.map((person) => (
               <li key={person.handle}>
                 <Link
                   href={`/app/tree/${encodeURIComponent(treeId)}/people/${encodeURIComponent(person.handle)}`}
@@ -196,11 +201,12 @@ function PeopleCollection({ treeId }: { treeId: string }) {
               </li>
             ))}
           </ul>
-          {matches.length > limit && (
-            <button type="button" onClick={() => setLimit((value) => value + 24)}>
-              Show more people
-            </button>
-          )}
+          <Pagination
+            page={page}
+            pageCount={paging.pageCount}
+            onPage={setPage}
+            label="People pages"
+          />
         </section>
         {canEdit && (
           <aside className="archive-profile archive-person-create">

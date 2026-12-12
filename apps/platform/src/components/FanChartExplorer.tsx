@@ -43,7 +43,7 @@ export function FanChartExplorer({ treeId }: { treeId: string }) {
       if (!permission.ok) throw new Error(access.error || 'Unable to open the fan chart.');
       setAllowed(Boolean(access.capabilities?.calculate));
       if (!access.capabilities?.calculate) return;
-      const response = await fetch(`/api/trees/${encodeURIComponent(treeId)}/people`, {
+      const response = await fetch(`/api/trees/${encodeURIComponent(treeId)}/people?view=compact`, {
         signal: controller.signal,
       });
       const body = await response.json();
