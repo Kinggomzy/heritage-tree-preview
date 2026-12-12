@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { buildGraph, findRelatives, genderOf, personName } from '@/lib/kinship';
 import type { KinFamily, KinPerson } from '@/lib/kinship';
@@ -14,12 +15,15 @@ export function FamilyTreeCanvas({
   focus,
   onFocus,
   profileHref,
+  portraits,
 }: {
   people: KinPerson[];
   families: KinFamily[];
   focus: string;
   onFocus: (handle: string) => void;
   profileHref?: (handle: string) => string;
+  /** Picture address for each person who has one. */
+  portraits?: Record<string, string>;
 }) {
   const [up, setUp] = useState(3);
   const [down, setDown] = useState(2);
@@ -47,7 +51,7 @@ export function FamilyTreeCanvas({
           ) * 10,
         )
       : 90;
-  const zoom = chosenZoom ?? Math.min(100, fitted(60));
+  const zoom = chosenZoom ?? Math.min(100, fitted(80));
   const scale = zoom / 100;
 
   useEffect(() => {
@@ -186,8 +190,19 @@ export function FamilyTreeCanvas({
                       aria-current={current ? 'true' : undefined}
                       onClick={() => onFocus(card.handle)}
                     >
-                      <span className="family-tree__avatar" aria-hidden="true">
-                        {name.charAt(0).toUpperCase()}
+                      <span className="family-tree__photo" aria-hidden="true">
+                        {portraits?.[card.handle] ? (
+                          <Image
+                            src={portraits[card.handle]!}
+                            alt=""
+                            fill
+                            unoptimized
+                            loading="lazy"
+                            draggable={false}
+                          />
+                        ) : (
+                          name.charAt(0).toUpperCase()
+                        )}
                       </span>
                       <strong>{name}</strong>
                       <small>{current ? 'Starting person' : (titles.get(card.handle) ?? '')}</small>

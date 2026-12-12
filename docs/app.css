@@ -3506,7 +3506,7 @@ textarea:focus-visible {
 
 /* ---------- family tree ---------- */
 .family-tree {
-  height: clamp(420px, 68vh, 760px);
+  height: clamp(520px, 80vh, 900px);
   overflow: auto;
   padding: 40px;
   border: 1px solid var(--line);
@@ -3573,13 +3573,13 @@ textarea:focus-visible {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 3px;
   width: 100%;
   height: 100%;
   min-height: 0;
   margin: 0;
-  padding: 6px 10px;
+  padding: 5px 5px 0;
   border: 0;
   border-radius: inherit;
   background: none;
@@ -3587,19 +3587,27 @@ textarea:focus-visible {
   color: var(--foreground);
   text-align: center;
 }
-.family-tree__avatar {
+.family-tree__photo {
+  position: relative;
   display: grid;
+  flex: none;
   place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: rgb(var(--tone) / 0.2);
-  font-size: 13px;
+  width: 100%;
+  height: 180px;
+  margin-bottom: 4px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: radial-gradient(circle at 50% 35%, rgb(var(--tone) / 0.45), rgb(var(--tone) / 0.1));
+  font-family: var(--font-display-stack);
+  font-size: 56px;
+}
+.family-tree__photo img {
+  object-fit: cover;
 }
 .family-tree__card strong {
   max-width: 100%;
   overflow: hidden;
-  font-size: 13px;
+  font-size: 16px;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -3607,20 +3615,22 @@ textarea:focus-visible {
   max-width: 100%;
   overflow: hidden;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 400;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 .family-tree__card a {
   position: absolute;
-  top: 0;
-  right: 0;
+  top: 10px;
+  right: 10px;
   display: grid;
   place-items: center;
   width: 28px;
   height: 28px;
-  color: var(--muted);
+  border-radius: 50%;
+  background: rgb(18 12 31 / 0.7);
+  color: var(--foreground);
   font-size: 13px;
   text-decoration: none;
 }

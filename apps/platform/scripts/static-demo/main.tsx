@@ -7,7 +7,7 @@ import { LineageDirectory } from '@/components/LineageDirectory';
 import { PersonProfile } from '@/components/PersonProfile';
 import { RelativeFinder } from '@/components/RelativeFinder';
 import { bestStart } from '@/components/useFamilyData';
-import { TREES, treeOf } from './generate';
+import { TREES, profilePhotos, treeOf } from './generate';
 
 const TOTAL = TREES.reduce((sum, tree) => sum + tree.people.length, 0);
 const starts = new Map<string, string>();
@@ -16,6 +16,20 @@ function startOf(tree: (typeof TREES)[number]) {
   const start = starts.get(tree.id) ?? bestStart(tree.people, tree.families);
   starts.set(tree.id, start);
   return start;
+}
+
+const portraitsOf = new Map<string, Record<string, string>>();
+function portraits(tree: (typeof TREES)[number]) {
+  const found =
+    portraitsOf.get(tree.id) ??
+    Object.fromEntries(
+      tree.people.map((person) => [
+        person.handle,
+        `/api/trees/${tree.id}/media/${profilePhotos(person)[0]!.handle}/thumbnail`,
+      ]),
+    );
+  portraitsOf.set(tree.id, found);
+  return found;
 }
 
 const VIEWS = [
@@ -100,7 +114,7 @@ function Demo() {
           </button>
         ))}
       </nav>
-      {view === 'tree' && <FamilyTreeCanvas key={tree.id} {...props} />}
+      {view === 'tree' && <FamilyTreeCanvas key={tree.id} {...props} portraits={portraits(tree)} />}
       {view === 'relatives' && <RelativeFinder key={tree.id} {...props} />}
       {view === 'profile' && <PersonProfile key={focus} treeId={tree.id} handle={focus} />}
       {view === 'directory' && <LineageDirectory key={tree.id} treeId={tree.id} />}

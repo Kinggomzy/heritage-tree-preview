@@ -1,11 +1,11 @@
 /** Places a person's ancestors above, and siblings, partners and descendants beside and below. */
 import type { KinGraph } from './kinship';
 
-export const CARD_WIDTH = 168;
-export const CARD_HEIGHT = 92;
+export const CARD_WIDTH = 160;
+export const CARD_HEIGHT = 236;
 const GAP = 28;
 const COUPLE_GAP = 20;
-const ROW = CARD_HEIGHT + 76;
+const ROW = CARD_HEIGHT + 72;
 const MAX_CARDS = 300;
 
 export type TreeCard = { key: string; handle: string; x: number; y: number };
@@ -89,7 +89,9 @@ export function layoutTree(
             : centre;
           for (const branch of list) {
             const child = branch.place(cursor);
-            link(curve(from, index ? middle : top + CARD_HEIGHT, child, top + ROW));
+            // A couple's branch drops straight between the two cards before it spreads out.
+            if (index) link(`M${from} ${middle}L${from} ${top + CARD_HEIGHT}`);
+            link(curve(from, top + CARD_HEIGHT, child, top + ROW));
             cursor += branch.width + GAP;
           }
         }
@@ -187,7 +189,7 @@ export function layoutTree(
   const height = Math.max(0, ...cards.map((item) => item.y + CARD_HEIGHT)) - minY;
   const shift = (d: string) =>
     d
-      .replace(/([MC ])(-?[\d.]+) (-?[\d.]+)/g, (_, command, x, y) => {
+      .replace(/([MCL ])(-?[\d.]+) (-?[\d.]+)/g, (_, command, x, y) => {
         return `${command}${Number(x) - minX} ${Number(y) - minY}`;
       })
       .replace(/H(-?[\d.]+)/g, (_, x) => `H${Number(x) - minX}`);
