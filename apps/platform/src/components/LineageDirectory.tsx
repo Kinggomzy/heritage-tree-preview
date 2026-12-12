@@ -22,6 +22,18 @@ const NOT_FILTERS = [
   'nasab',
 ];
 
+/** Shown at once; the rest wait behind "More filters" so the page stays usable. */
+const MAIN_FILTERS = [
+  'religion',
+  'denomination',
+  'school',
+  'varna',
+  'community',
+  'subCommunity',
+  'gotra',
+  'hometown',
+];
+
 const idOf = (entry: Entry) => (entry.key === 'custom' ? `custom:${entry.label}` : entry.key);
 const matches = (person: Person, chosen: Chosen, skip = '') =>
   Object.entries(chosen).every(
@@ -36,6 +48,7 @@ export function LineageDirectory({ treeId }: { treeId: string }) {
   const [error, setError] = useState('');
   const [chosen, setChosen] = useState<Chosen>({});
   const [page, setPage] = useState(1);
+  const [more, setMore] = useState(false);
   const base = `/app/tree/${encodeURIComponent(treeId)}`;
 
   useEffect(() => {
@@ -106,7 +119,10 @@ export function LineageDirectory({ treeId }: { treeId: string }) {
       ) : (
         <>
           <div className="kin-controls">
-            {filters.map((filter) => (
+            {(more
+              ? filters
+              : filters.filter((filter) => MAIN_FILTERS.includes(filter.id) || chosen[filter.id])
+            ).map((filter) => (
               <div className="auth-field" key={filter.id}>
                 <label htmlFor={`lineage-${filter.id}`}>{filter.label}</label>
                 <select
@@ -124,6 +140,14 @@ export function LineageDirectory({ treeId }: { treeId: string }) {
               </div>
             ))}
           </div>
+          <button
+            type="button"
+            className="archive-action archive-action--outline"
+            aria-expanded={more}
+            onClick={() => setMore(!more)}
+          >
+            {more ? 'Fewer filters' : 'More filters'}
+          </button>
           <div className="kin-summary">
             <p className="archive-result-count" role="status">
               {found.length} {found.length === 1 ? 'person' : 'people'}

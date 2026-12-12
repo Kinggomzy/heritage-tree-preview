@@ -1,8 +1,9 @@
-/** Serves the saved demo pictures where the application would call its media service. */
+/** Draws the demo pictures where the application would call its media service. */
 import type { ComponentProps } from 'react';
+import { picture } from './pictures';
 
 export const photoFile = (address: string) =>
-  address.replace(/^.*\/media\/([^/]+)\/(thumbnail|file)$/, 'photos/$1.jpg');
+  picture(address.match(/\/media\/([^/]+)\/(thumbnail|file)$/)?.[1] ?? '');
 
 export default function Image({
   src,

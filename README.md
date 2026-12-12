@@ -4,7 +4,7 @@ A private, collaborative family history platform: a Next.js application with a C
 
 This is a preview for local evaluation. It is **not** a production release, and every person, family and document in it is fictional.
 
-**[Try the interactive preview](https://kinggomzy.github.io/heritage-tree-preview/)** — the family tree, relative finder, person profiles and lineage directory, running in your browser with no setup. Edits and likes are not saved.
+**[Try the interactive preview](https://kinggomzy.github.io/heritage-tree-preview/)** — the family tree, relative finder, person profiles and lineage directory, running in your browser with no setup. It holds 30 fictional families with almost 16,000 interlinked people, each with a filled-in profile. Edits and likes are not saved.
 
 ![Home page](screenshots/home.png)
 

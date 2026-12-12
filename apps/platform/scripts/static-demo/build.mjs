@@ -1,6 +1,6 @@
 // Bundles the static demo into one folder that any file host can serve.
 // Usage: node scripts/static-demo/build.mjs <output folder>
-import { cpSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -33,7 +33,6 @@ await build({
     'next/image': join(app, 'scripts/static-demo/image.tsx'),
   },
 });
-cpSync(join(app, 'scripts/static-demo/photos'), join(out, 'photos'), { recursive: true });
 const css = ['src/app/globals.css', 'src/app/premium.css']
   .map((file) => readFileSync(join(app, file), 'utf8').replace(/@import 'tailwindcss';/, ''))
   .join('\n');
@@ -45,6 +44,9 @@ ${css}
 .static-demo{max-width:1180px;margin:0 auto;padding:24px 20px 60px}
 .static-demo__notice{font-size:13px;color:var(--muted)}
 .static-demo__notice a{color:var(--moss)}\n.static-demo nav[aria-label=Views] button[aria-pressed=false]{background:transparent;color:var(--foreground);border-color:var(--line);box-shadow:none}
+.static-demo__family{max-width:620px;margin:12px 0}
+.static-demo__family select{width:100%}
+.static-demo .profile-photos a{pointer-events:none}
 .static-demo .archive-breadcrumb{display:none}
 .static-demo main.workspace{padding:0;margin:0;max-width:none}
 `,

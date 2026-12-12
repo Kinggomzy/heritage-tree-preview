@@ -4,19 +4,33 @@
  */
 import { buildGraph, findRelatives, genderOf, personName } from '@/lib/kinship';
 import type { Entry, Privacy } from '@/lib/profile/visibility';
-import data from './data.json';
+import {
+  TREES,
+  profileEntries,
+  profileEvents,
+  profilePhotos,
+  random,
+  treeOf,
+  type Member,
+} from './generate';
 
-type Saved = {
-  entries: Entry[];
-  events: unknown[];
-  photos: Array<{ handle: string; title: string; ofPerson: boolean; byPerson: boolean }>;
-  privacy?: Privacy;
-};
-const profiles = data.profiles as unknown as Record<string, Saved>;
-const graph = buildGraph(data.people, data.families);
+const edits = new Map<string, { entries: Entry[]; privacy: Privacy }>();
+const written = new Map<string, Entry[]>();
+const graphs = new Map<string, ReturnType<typeof buildGraph>>();
 const liked = new Set<string>();
 
-const likes = (handle: string) => ({ likes: liked.has(handle) ? 1 : 0, liked: liked.has(handle) });
+function entriesOf(member: Member) {
+  const changed = edits.get(member.handle);
+  if (changed) return changed.entries;
+  const saved = written.get(member.handle) ?? profileEntries(member);
+  written.set(member.handle, saved);
+  return saved;
+}
+
+const likes = (handle: string) => ({
+  likes: Math.floor(random(`${handle}:likes`)() * 14) + (liked.has(handle) ? 1 : 0),
+  liked: liked.has(handle),
+});
 
 function reply(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status });
@@ -33,34 +47,36 @@ window.fetch = async (input, init) => {
   }
   const match = address.match(/\/people\/([^/]+)\/profile$/);
   if (match) {
-    const handle = match[1];
-    const person = graph.people.get(handle);
-    const saved = profiles[handle];
-    if (!person || !saved) return reply({ error: 'This record is unavailable.' }, 404);
+    const handle = match[1]!;
+    const tree = treeOf(handle);
+    const member = tree?.byHandle.get(handle);
+    if (!tree || !member) return reply({ error: 'This record is unavailable.' }, 404);
     if (init?.method === 'PUT') {
-      const change = JSON.parse(String(init.body)) as { entries: Entry[]; privacy: Privacy };
-      saved.entries = change.entries;
-      saved.privacy = change.privacy;
+      edits.set(handle, JSON.parse(String(init.body)));
       return reply({ saved: true });
     }
+    const graph = graphs.get(tree.id) ?? buildGraph(tree.people, tree.families);
+    graphs.set(tree.id, graph);
     return reply({
-      person: { name: personName(person), gender: genderOf(person), private: false },
-      entries: saved.entries,
-      events: saved.events,
+      person: { name: personName(member), gender: genderOf(member), private: false },
+      entries: entriesOf(member),
+      events: profileEvents(member),
       relatives: findRelatives(graph, handle).filter((item) => item.distance <= 2),
-      photos: saved.photos.map((photo) => ({ ...photo, ...likes(photo.handle) })),
-      privacy: saved.privacy ?? {},
+      photos: profilePhotos(member).map((photo) => ({ ...photo, ...likes(photo.handle) })),
+      privacy: edits.get(handle)?.privacy ?? {},
       viewer: { isSelf: false, claimed: false, canEdit: true, canAddPhoto: false, canLink: false },
     });
   }
-  if (address.endsWith('/directory'))
+  const directory = address.match(/\/trees\/([^/]+)\/directory$/);
+  if (directory) {
+    const tree = TREES.find((item) => item.id === directory[1]);
     return reply({
-      people: Object.entries(profiles).flatMap(([handle, saved]) => {
-        const person = graph.people.get(handle);
-        return person && saved.entries.length
-          ? [{ handle, name: personName(person), entries: saved.entries }]
-          : [];
-      }),
+      people: (tree?.people ?? []).map((member) => ({
+        handle: member.handle,
+        name: personName(member),
+        entries: entriesOf(member),
+      })),
     });
+  }
   return reply({ error: 'This needs the full platform.' }, 404);
 };

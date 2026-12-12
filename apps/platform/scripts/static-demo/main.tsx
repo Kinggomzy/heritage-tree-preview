@@ -7,15 +7,16 @@ import { LineageDirectory } from '@/components/LineageDirectory';
 import { PersonProfile } from '@/components/PersonProfile';
 import { RelativeFinder } from '@/components/RelativeFinder';
 import { bestStart } from '@/components/useFamilyData';
-import data from './data.json';
+import { TREES, treeOf } from './generate';
 
-// Open on someone with family details, so the profile has something to show.
-const detailed = (handle: string) =>
-  (data.profiles as Record<string, { entries: unknown[] }>)[handle]?.entries.length > 0;
-const best = bestStart(data.people, data.families);
-const start = detailed(best)
-  ? best
-  : (data.people.find((item) => detailed(item.handle))?.handle ?? best);
+const TOTAL = TREES.reduce((sum, tree) => sum + tree.people.length, 0);
+const starts = new Map<string, string>();
+/** A well-connected person to open each family on. */
+function startOf(tree: (typeof TREES)[number]) {
+  const start = starts.get(tree.id) ?? bestStart(tree.people, tree.families);
+  starts.set(tree.id, start);
+  return start;
+}
 
 const VIEWS = [
   ['tree', 'Family tree', 'See your ', 'family tree.'],
@@ -29,7 +30,7 @@ function route() {
   const [, view, person] = window.location.hash.split('/');
   return {
     view: (VIEWS.some(([key]) => key === view) ? view : 'tree') as View,
-    focus: data.people.some((item) => item.handle === person) ? person : start,
+    focus: treeOf(person ?? '')?.byHandle.has(person!) ? person! : startOf(TREES[0]!),
   };
 }
 
@@ -47,9 +48,10 @@ function Demo() {
     window.history.pushState(null, '', `#/${next}/${person}`);
     setRoute(route());
   };
+  const tree = treeOf(focus)!;
   const props = {
-    people: data.people,
-    families: data.families,
+    people: tree.people,
+    families: tree.families,
     focus,
     onFocus: (person: string) => go(view, person),
     profileHref: (person: string) => `#/profile/${person}`,
@@ -58,10 +60,27 @@ function Demo() {
   return (
     <main className="workspace archive-workspace static-demo">
       <p className="static-demo__notice">
-        Interactive preview with a fictional family. Edits and likes stay in this tab. Sign-in,
-        privacy between members and uploads need the full platform:{' '}
+        Interactive preview: {TREES.length} fictional families and {TOTAL.toLocaleString('en')}{' '}
+        profiles. Edits and likes stay in this tab. Sign-in, privacy between members and uploads
+        need the full platform:{' '}
         <a href="https://github.com/Kinggomzy/heritage-tree-preview">source and setup</a>.
       </p>
+      <div className="auth-field static-demo__family">
+        <label htmlFor="demo-family">Family tree</label>
+        <select
+          id="demo-family"
+          value={tree.id}
+          onChange={(event) =>
+            go(view, startOf(TREES.find((item) => item.id === event.target.value)!))
+          }
+        >
+          {TREES.map((item) => (
+            <option value={item.id} key={item.id}>
+              {item.tradition.title}: {item.name} ({item.people.length} people)
+            </option>
+          ))}
+        </select>
+      </div>
       {heading && (
         <h1 className="workspace__title">
           {before}
@@ -81,10 +100,10 @@ function Demo() {
           </button>
         ))}
       </nav>
-      {view === 'tree' && <FamilyTreeCanvas {...props} />}
-      {view === 'relatives' && <RelativeFinder {...props} />}
-      {view === 'profile' && <PersonProfile key={focus} treeId="demo" handle={focus} />}
-      {view === 'directory' && <LineageDirectory treeId="demo" />}
+      {view === 'tree' && <FamilyTreeCanvas key={tree.id} {...props} />}
+      {view === 'relatives' && <RelativeFinder key={tree.id} {...props} />}
+      {view === 'profile' && <PersonProfile key={focus} treeId={tree.id} handle={focus} />}
+      {view === 'directory' && <LineageDirectory key={tree.id} treeId={tree.id} />}
     </main>
   );
 }
