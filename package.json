@@ -1,0 +1,26 @@
+{
+  "name": "genealogy-platform-mvp",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@9.15.9",
+  "scripts": {
+    "dev": "pnpm --dir apps/platform dev",
+    "build": "pnpm --dir apps/platform build",
+    "format": "prettier --check .",
+    "format:write": "prettier --write .",
+    "lint": "pnpm --dir apps/platform lint",
+    "typecheck": "pnpm --dir apps/platform exec tsc --noEmit"
+  },
+  "devDependencies": {
+    "prettier": "3.8.2"
+  },
+  "pnpm": {
+    "overrides": {
+      "happy-dom": ">=21.0.4",
+      "dompurify": ">=3.5.0",
+      "cross-spawn": ">=7.1.1",
+      "@esbuild-kit/core-utils>esbuild": ">=0.25.0",
+      "@typescript-eslint/typescript-estree>minimatch": ">=11.0.8"
+    }
+  }
+}

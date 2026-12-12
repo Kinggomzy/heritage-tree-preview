@@ -1,0 +1,148 @@
+services:
+  platform:
+    build:
+      context: ./apps/platform
+      target: development
+    command: pnpm dev
+    env_file: .env
+    environment:
+      # the bind mount does not deliver file events on Docker Desktop; poll so host edits reload
+      WATCHPACK_POLLING: 'true'
+      CHOKIDAR_USEPOLLING: 'true'
+    ports: ['3000:3000']
+    volumes:
+      - ./apps/platform:/app
+      - platform_node_modules:/app/node_modules
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [internal]
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://localhost:3000/api/health >/dev/null 2>&1']
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: platform
+      POSTGRES_USER: platform
+      POSTGRES_PASSWORD: change-me
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U platform -d platform']
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infra/postgres/dev-init.sql:/docker-entrypoint-initdb.d/dev-init.sql:ro
+    networks: [internal]
+    restart: unless-stopped
+
+  valkey:
+    image: valkey/valkey:8-alpine
+    command: valkey-server --save 60 1 --loglevel warning
+    volumes: ['valkey_data:/data']
+    networks: [internal]
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD', 'valkey-cli', 'ping']
+      interval: 15s
+      timeout: 3s
+      retries: 5
+
+  gramps-web: &gramps-web
+    image: ghcr.io/gramps-project/grampsweb@sha256:80a1d75ca0f67f9203aecca60f7639312a2769fe0af45b34608b0add64f7c07f
+    # Gramps creates individual tree folders below this directory.  A fresh
+    # named volume starts empty, so ensure its required parent exists first.
+    command:
+      - /bin/sh
+      - -c
+      - >-
+        mkdir -p /root/.gramps/grampsdb &&
+        exec gunicorn -w $${GUNICORN_NUM_WORKERS:-8} -b 0.0.0.0:5000
+        gramps_webapi.wsgi:app --timeout $${GUNICORN_TIMEOUT:-120}
+        --limit-request-line 8190 --preload
+    environment:
+      GRAMPSWEB_TREE: '*'
+      # Accounts are created only by the platform provisioner; block public self-signup.
+      GRAMPSWEB_REGISTRATION_DISABLED: 'true'
+      # The Web API accepts backend identifiers in lowercase.  The shared
+      # PostgreSQL addon keeps tenant trees in one managed database.
+      GRAMPSWEB_NEW_DB_BACKEND: sharedpostgresql
+      GRAMPSWEB_MEDIA_PREFIX_TREE: 'true'
+      GRAMPSWEB_POSTGRES_HOST: postgres
+      GRAMPSWEB_POSTGRES_PORT: 5432
+      GRAMPSWEB_POSTGRES_USER: gramps
+      GRAMPSWEB_POSTGRES_PASSWORD: change-me
+      GRAMPSWEB_BACKUP_DIR: /app/backups
+      GRAMPSWEB_BACKUP_KEEP: ${GRAMPS_BACKUP_KEEP:-7}
+      GRAMPSWEB_CELERY_CONFIG__broker_url: redis://valkey:6379/0
+      GRAMPSWEB_CELERY_CONFIG__result_backend: redis://valkey:6379/0
+      GRAMPSWEB_RATELIMIT_STORAGE_URI: redis://valkey:6379/1
+    volumes:
+      - gramps_data:/root/.gramps
+      - gramps_media:/app/media
+      - gramps_backups:/app/backups
+      - gramps_users:/app/users
+      - gramps_index:/app/indexdir
+      - gramps_secret:/app/secret
+      - gramps_thumbnail_cache:/app/thumbnail_cache
+      - gramps_cache:/app/cache
+      - ./infra/gramps/worker-health.py:/opt/health/worker-health.py:ro
+    ports: ['5000:5000']
+    depends_on:
+      postgres:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+    networks: [internal]
+    restart: unless-stopped
+
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'python',
+          '-c',
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/ready', timeout=3)",
+        ]
+      interval: 30s
+      timeout: 5s
+      start_period: 45s
+      retries: 5
+
+  gramps-worker:
+    <<: *gramps-web
+    command: celery -A gramps_webapi.celery worker --loglevel=INFO --concurrency=2
+    ports: []
+    healthcheck:
+      test: ['CMD', 'python', '/opt/health/worker-health.py']
+      interval: 60s
+      timeout: 15s
+      start_period: 60s
+      retries: 3
+    depends_on:
+      gramps-web:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+
+volumes:
+  platform_node_modules:
+  postgres_data:
+  valkey_data:
+  gramps_data:
+  gramps_media:
+  gramps_backups:
+  gramps_users:
+  gramps_index:
+  gramps_secret:
+  gramps_thumbnail_cache:
+  gramps_cache:
+
+networks:
+  internal:
+    driver: bridge

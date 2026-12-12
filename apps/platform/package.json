@@ -1,0 +1,51 @@
+{
+  "name": "platform",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "demo:seed": "node --env-file-if-exists=.env --import ./scripts/seed-loader.mjs scripts/seed-demo.mts",
+    "auth:schema": "node --env-file-if-exists=.env --import ./scripts/seed-loader.mjs scripts/migrate-auth.mts",
+    "auth:migrate": "node --env-file-if-exists=.env --import ./scripts/seed-loader.mjs scripts/migrate-auth.mts --apply",
+    "production:migrate": "node --import ./scripts/seed-loader.mjs scripts/migrate-production.mts",
+    "cms:seed": "node --import ./scripts/seed-loader.mjs ./node_modules/payload/bin.js --disable-transpile run scripts/seed-cms.mts",
+    "cms:migrate-tree-services": "node --import ./scripts/seed-loader.mjs ./node_modules/payload/bin.js --disable-transpile run scripts/migrate-tree-service-accounts.mts"
+  },
+  "dependencies": {
+    "@payloadcms/db-postgres": "3.93.0",
+    "@payloadcms/next": "3.93.0",
+    "@payloadcms/richtext-lexical": "3.93.0",
+    "better-auth": "1.7.25",
+    "kysely": "0.29.9",
+    "next": "16.4.6",
+    "payload": "3.93.0",
+    "pg": "8.20.0",
+    "react": "19.2.4",
+    "react-dom": "19.2.4"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/node": "^20",
+    "@types/pg": "8.15.6",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.4.6",
+    "tailwindcss": "4.3.3",
+    "typescript": "^5"
+  },
+  "packageManager": "pnpm@9.15.9",
+  "pnpm": {
+    "overrides": {
+      "happy-dom": ">=21.0.4",
+      "dompurify": ">=3.5.0",
+      "cross-spawn": ">=7.1.1",
+      "@esbuild-kit/core-utils>esbuild": ">=0.25.0",
+      "@typescript-eslint/typescript-estree>minimatch": ">=11.0.8"
+    }
+  }
+}

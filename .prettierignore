@@ -1,0 +1,13 @@
+node_modules
+.next
+coverage
+pnpm-lock.yaml
+.pnpm-store
+.cache
+.git
+/backups/
+/sites/
+apps/platform/media/
+*.log
+premium-audit.json
+next-env.d.ts
