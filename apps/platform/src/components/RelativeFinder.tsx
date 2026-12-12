@@ -134,6 +134,9 @@ export function RelativeFinder({
         <ul className="kin-grid">
           {shown.items.map((relative) => (
             <li key={relative.handle} className={`kin-card kin-card--${relative.gender}`}>
+              <span className="monogram" aria-hidden="true">
+                {relative.name.charAt(0)}
+              </span>
               <strong>{relative.title}</strong>
               {profileHref ? (
                 <a href={profileHref(relative.handle)}>{relative.name}</a>

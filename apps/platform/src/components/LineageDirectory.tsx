@@ -168,6 +168,9 @@ export function LineageDirectory({ treeId }: { treeId: string }) {
           <ul className="kin-grid">
             {shown.items.map((person) => (
               <li className="kin-card" key={person.handle}>
+                <span className="monogram" aria-hidden="true">
+                  {person.name.charAt(0)}
+                </span>
                 <Link href={`${base}/people/${encodeURIComponent(person.handle)}`}>
                   {person.name}
                 </Link>

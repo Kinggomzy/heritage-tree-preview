@@ -29,9 +29,9 @@ function buildNodes(): { nodes: Node[]; links: Array<[Node, Node]> } {
 }
 
 const mix = (t: number) => {
-  // amber (oldest) → mint (youngest)
-  const a = [242, 183, 102];
-  const b = [79, 216, 170];
+  // gold (oldest) → peacock (youngest)
+  const a = [230, 193, 122];
+  const b = [116, 211, 212];
   return `rgb(${a.map((v, n) => Math.round(v + (b[n] - v) * (1 - t))).join(' ')})`;
 };
 

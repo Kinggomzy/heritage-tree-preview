@@ -3,12 +3,18 @@ import type { CSSProperties, ReactNode } from 'react';
 import { AmbientEffects } from '@/components/AmbientEffects';
 import { PublicShell } from '@/components/PublicShell';
 import { getSitePresentation } from '@/lib/cms/site';
-import { Fraunces, Hanken_Grotesk } from 'next/font/google';
+import { Figtree, Marcellus } from 'next/font/google';
 import '../globals.css';
 import '../premium.css';
+import '../heirloom.css';
 
-const display = Fraunces({ subsets: ['latin'], variable: '--font-display', axes: ['opsz'] });
-const sans = Hanken_Grotesk({ subsets: ['latin'], variable: '--font-body' });
+// Marcellus is drawn from Roman stone lettering, the hand of family memorials.
+const display = Marcellus({
+  subsets: ['latin', 'latin-ext'],
+  weight: '400',
+  variable: '--font-display',
+});
+const sans = Figtree({ subsets: ['latin', 'latin-ext'], variable: '--font-body' });
 
 export async function generateMetadata(): Promise<Metadata> {
   const site = await getSitePresentation();

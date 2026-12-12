@@ -33,20 +33,19 @@ await build({
     'next/image': join(app, 'scripts/static-demo/image.tsx'),
   },
 });
-const css = ['src/app/globals.css', 'src/app/premium.css']
+const css = ['src/app/globals.css', 'src/app/premium.css', 'src/app/heirloom.css']
   .map((file) => readFileSync(join(app, file), 'utf8').replace(/@import 'tailwindcss';/, ''))
   .join('\n');
 writeFileSync(
   join(out, 'app.css'),
   `*,*::before,*::after{box-sizing:border-box}body{margin:0}
-:root{--font-display:'Fraunces';--font-body:'Hanken Grotesk'}
+:root{--font-display:'Marcellus';--font-body:'Figtree'}
 ${css}
 .static-demo{max-width:1180px;margin:0 auto;padding:24px 20px 60px}
 .static-demo__notice{font-size:13px;color:var(--muted)}
 .static-demo__notice a{color:var(--moss)}\n.static-demo nav[aria-label=Views] button[aria-pressed=false]{background:transparent;color:var(--foreground);border-color:var(--line);box-shadow:none}
-.static-demo__family{max-width:620px;margin:12px 0}
+.static-demo__family{max-width:620px;margin:12px 0}\n.static-demo .profile-bar{top:8px}
 .static-demo__family select{width:100%}
-.static-demo .profile-photos a{pointer-events:none}
 .static-demo .archive-breadcrumb{display:none}
 .static-demo main.workspace{padding:0;margin:0;max-width:none}
 `,
@@ -60,7 +59,7 @@ writeFileSync(
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Heritage Tree — interactive preview</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..600&family=Hanken+Grotesk:wght@400..800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Figtree:wght@400..800&display=swap">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
