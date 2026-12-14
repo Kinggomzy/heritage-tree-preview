@@ -19,6 +19,7 @@ import {
   type MergePlace,
   type Scope,
 } from './plan';
+import type { MergePreview, MergeReview } from './types';
 
 export type Match = { source: string; target: string };
 export type MergeRequest = {
@@ -125,7 +126,7 @@ async function otherTree(treeId: string) {
 }
 
 /** What the receiving tree would take in, with likely matches to confirm. */
-async function preview(access: ResolvedTreeAccess, request: MergeRequest) {
+async function preview(access: ResolvedTreeAccess, request: MergeRequest): Promise<MergePreview> {
   const [source, target] = await Promise.all([
     otherTree(request.sourceTreeId),
     read(operationsFor(access), access),
@@ -169,7 +170,7 @@ export async function ask(access: ResolvedTreeAccess, id: number, matches: Match
 }
 
 /** The giving tree's administrator checks who is being linked before anything is copied. */
-export async function review(access: ResolvedTreeAccess, id: number) {
+export async function review(access: ResolvedTreeAccess, id: number): Promise<MergeReview> {
   const request = await own(access.productTreeId, id);
   if (request.sourceTreeId !== access.productTreeId || !request.targetTreeId)
     throw new MergeError('Only the giving tree can review this.');

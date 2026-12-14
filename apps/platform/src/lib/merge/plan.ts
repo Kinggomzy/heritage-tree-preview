@@ -302,3 +302,25 @@ export function planMerge(
     counts: { people: added.length, linked: matched.size, families },
   };
 }
+
+const words = (name: string) => name.toLowerCase().split(/\s+/).filter(Boolean);
+
+/** Finds people sharing a part of a name, nearest birth year first, without scanning all of them. */
+export function likelyFinder<T extends { name: string; year: number }>(people: T[]) {
+  const byWord = new Map<string, T[]>();
+  for (const person of people)
+    for (const word of new Set(words(person.name)))
+      byWord.set(word, [...(byWord.get(word) ?? []), person]);
+  return (wanted: { name: string; year: number }, limit = 15) => {
+    const shared = new Map<T, number>();
+    for (const word of new Set(words(wanted.name)))
+      for (const person of byWord.get(word) ?? [])
+        shared.set(person, (shared.get(person) ?? 0) + 1);
+    const gap = (person: T) =>
+      person.year && wanted.year ? Math.abs(person.year - wanted.year) : 999;
+    return [...shared]
+      .sort(([a, x], [b, y]) => y - x || gap(a) - gap(b))
+      .slice(0, limit)
+      .map(([person]) => person);
+  };
+}

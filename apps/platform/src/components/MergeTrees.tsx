@@ -2,49 +2,28 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { MergeMatches, who } from '@/components/MergeMatches';
 import { SCOPES } from '@/lib/merge/plan';
-
-type Summary = { handle: string; name: string; year: number };
-type Data = {
-  requests: Array<{
-    id: number;
-    giving: boolean;
-    status: string;
-    scope: keyof typeof SCOPES;
-    result: { people?: number; linked?: number; conflicts?: string[]; failed?: boolean } | null;
-    expiresAt: string;
-  }>;
-  people: Array<{ handle: string; name: string }>;
-};
-type Preview = {
-  id: number;
-  from: string;
-  people: Summary[];
-  existing: Summary[];
-  matches: Array<{ source: string; target: string }>;
-};
-type Review = { into: string; people: number; matches: Array<{ from: Summary; to: Summary }> };
-
-const who = (item: Summary) => `${item.name}${item.year ? ` (born ${item.year})` : ''}`;
+import type { MergeData, MergePreview, MergeReview } from '@/lib/merge/types';
 
 export function MergeTrees({ treeId }: { treeId: string }) {
-  const [data, setData] = useState<Data | null>(null);
+  const [data, setData] = useState<MergeData | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [version, setVersion] = useState(0);
   const [scope, setScope] = useState<keyof typeof SCOPES>('descendants');
   const [code, setCode] = useState('');
-  const [preview, setPreview] = useState<Preview | null>(null);
+  const [preview, setPreview] = useState<MergePreview | null>(null);
   const [links, setLinks] = useState<Record<string, string>>({});
-  const [review, setReview] = useState<(Review & { id: number }) | null>(null);
+  const [review, setReview] = useState<(MergeReview & { id: number }) | null>(null);
   const api = `/api/trees/${encodeURIComponent(treeId)}/merge`;
 
   useEffect(() => {
     const controller = new AbortController();
     void fetch(api, { signal: controller.signal })
       .then(async (response) => {
-        const body = await response.json();
-        if (!response.ok) throw new Error(body.error ?? 'Unable to open merging.');
+        const body = await response.json().catch(() => null);
+        if (!response.ok || !body) throw new Error(body?.error ?? 'Unable to open merging.');
         if (!controller.signal.aborted) setData(body);
       })
       .catch((reason: Error) => {
@@ -62,14 +41,16 @@ export function MergeTrees({ treeId }: { treeId: string }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error ?? 'That did not work. Please try again.');
-      setVersion((value) => value + 1);
+      const result = await response.json().catch(() => null);
+      if (!response.ok || !result)
+        throw new Error(result?.error ?? 'That did not work. Please try again.');
       return result as T;
     } catch (reason) {
       setError((reason as Error).message);
       return null;
     } finally {
+      // A failed action can change a request too, so the list is read again either way.
+      setVersion((value) => value + 1);
       setBusy(false);
     }
   }
@@ -160,7 +141,7 @@ export function MergeTrees({ treeId }: { treeId: string }) {
               onSubmit={(event) => {
                 event.preventDefault();
                 const entered = new FormData(event.currentTarget).get('code');
-                void post<Preview>({ action: 'accept', code: entered }).then((result) => {
+                void post<MergePreview>({ action: 'accept', code: entered }).then((result) => {
                   if (!result) return;
                   setPreview(result);
                   setLinks(
@@ -186,27 +167,7 @@ export function MergeTrees({ treeId }: { treeId: string }) {
               <p className="profile-hint">
                 Choose who is already in your tree. Everyone else is added as a new person.
               </p>
-              <ul className="merge-matches">
-                {preview.people.map((person) => (
-                  <li key={person.handle}>
-                    <span>{who(person)}</span>
-                    <select
-                      aria-label={`Same person as ${person.name}`}
-                      value={links[person.handle] ?? ''}
-                      onChange={(event) =>
-                        setLinks({ ...links, [person.handle]: event.target.value })
-                      }
-                    >
-                      <option value="">Add as new</option>
-                      {preview.existing.map((other) => (
-                        <option value={other.handle} key={other.handle}>
-                          Same as {who(other)}
-                        </option>
-                      ))}
-                    </select>
-                  </li>
-                ))}
-              </ul>
+              <MergeMatches key={preview.id} preview={preview} links={links} onLinks={setLinks} />
               <button
                 type="button"
                 className="archive-action"
@@ -276,7 +237,7 @@ export function MergeTrees({ treeId }: { treeId: string }) {
                         className="archive-action"
                         disabled={busy}
                         onClick={() =>
-                          void post<Review>({ action: 'review', id: item.id }).then(
+                          void post<MergeReview>({ action: 'review', id: item.id }).then(
                             (result) => result && setReview({ ...result, id: item.id }),
                           )
                         }

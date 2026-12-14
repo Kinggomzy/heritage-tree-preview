@@ -30,7 +30,10 @@ export function FeedbackForm() {
             const response = await fetch('/api/feedback', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ ...values, page: document.referrer }),
+              body: JSON.stringify({
+                ...values,
+                page: new URLSearchParams(window.location.search).get('from') ?? '',
+              }),
             }).catch(() => null);
             const body = await response?.json().catch(() => null);
             setBusy(false);

@@ -16,6 +16,7 @@ import {
   review,
   run,
 } from '@/lib/merge/server';
+import type { MergeData } from '@/lib/merge/types';
 import { profileFailure } from '@/lib/profile/failure';
 import { operationsFor } from '@/lib/profile/server';
 
@@ -67,7 +68,7 @@ export async function GET(_request: Request, context: RouteContext) {
             name: personName(person as never),
           }))
           .sort((a, b) => a.name.localeCompare(b.name)),
-      },
+      } satisfies Record<keyof MergeData, unknown>,
       { headers: { 'Cache-Control': 'private, no-store' } },
     );
   } catch (error) {

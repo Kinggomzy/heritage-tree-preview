@@ -2,6 +2,7 @@ import { headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { getPayload } from 'payload';
 import config from '../../../../../../../../payload.config';
+import type { ProfileData } from '@/lib/profile/data';
 
 import { auth } from '@/lib/auth/server';
 import { resolveTreeAccess } from '@/lib/auth/tree-access';
@@ -219,7 +220,7 @@ export async function GET(_request: Request, context: RouteContext) {
         link: manages(access.role)
           ? { userId: row?.userId ?? null, members: await treeMembers(access.productTreeId) }
           : undefined,
-      },
+      } satisfies ProfileData,
       noStore,
     );
   } catch (error) {

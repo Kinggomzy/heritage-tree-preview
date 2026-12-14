@@ -1,15 +1,9 @@
 'use client';
 
 import Image from 'next/image';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { PhotoTaken } from '@/lib/profile/data';
 
-export type PhotoTaken = {
-  year: number | null;
-  month: number | null;
-  day: number | null;
-  audience: 'tree' | 'family' | 'me';
-  canManage: boolean;
-};
 type Shown = { handle: string; title: string; likes: number; liked: boolean } & PhotoTaken;
 
 export const AUDIENCES = [
@@ -30,6 +24,7 @@ export function PhotoViewer({
   name,
   source,
   busy,
+  error,
   onIndex,
   onLike,
   onDetails,
@@ -40,12 +35,15 @@ export function PhotoViewer({
   name: string;
   source: (handle: string) => string;
   busy: boolean;
+  /** The last failure, shown here because the page behind the dialog cannot be read. */
+  error: string;
   onIndex: (index: number) => void;
   onLike: (handle: string) => void;
-  onDetails: (handle: string, details: Record<string, string>) => void;
+  onDetails: (handle: string, details: Record<string, string>) => Promise<boolean>;
   onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const [saved, setSaved] = useState('');
   const photo = photos[index]!;
   const step = (by: number) => onIndex((index + by + photos.length) % photos.length);
 
@@ -60,6 +58,8 @@ export function PhotoViewer({
       aria-label={photo.title || `Photo of ${name}`}
       onClose={onClose}
       onKeyDown={(event) => {
+        // Arrow keys in the form move the cursor or change a choice, not the photo.
+        if ((event.target as HTMLElement).closest('input, select, textarea')) return;
         if (event.key === 'ArrowRight') step(1);
         if (event.key === 'ArrowLeft') step(-1);
       }}
@@ -79,10 +79,11 @@ export function PhotoViewer({
           <form
             onSubmit={(event) => {
               event.preventDefault();
-              onDetails(
+              setSaved('');
+              void onDetails(
                 photo.handle,
                 Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>,
-              );
+              ).then((done) => done && setSaved(photo.handle));
             }}
           >
             <label>
@@ -126,6 +127,8 @@ export function PhotoViewer({
           </form>
         </details>
       )}
+      {error && <p role="alert">{error}</p>}
+      {!error && saved === photo.handle && <p role="status">Saved.</p>}
       <div className="lightbox__bar">
         <button
           type="button"

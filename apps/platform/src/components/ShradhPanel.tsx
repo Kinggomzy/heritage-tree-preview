@@ -3,28 +3,9 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { Icon } from '@/components/icons';
-import { KINDS, MONTHS, RITES, tithiChoices, type ShradhInfo } from '@/lib/hindu/shradh';
-import type { TimelineItem, Named } from '@/lib/profile/timeline';
-
-export type ShradhData = ShradhInfo & {
-  favourites: string[];
-  contacts?: Array<{ name: string; email?: string; whatsapp?: string }>;
-  remindersOff: boolean;
-  family: Named[];
-  canRecord: boolean;
-  canManage: boolean;
-};
-
-export const spokenDate = (iso: string) =>
-  new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-IN', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
-export const countdown = (days: number) =>
-  days <= 0 ? 'Today' : days === 1 ? 'Tomorrow' : `In ${days} days`;
+import { KINDS, MONTHS, RITES, countdown, spokenDate, tithiChoices } from '@/lib/hindu/shradh';
+import type { ShradhData } from '@/lib/profile/data';
+import type { TimelineItem } from '@/lib/profile/timeline';
 
 async function send(url: string, method: string, body?: unknown) {
   const response = await fetch(url, {
@@ -76,8 +57,13 @@ export function ShradhPanel({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [adding, setAdding] = useState(false);
-  const [month, setMonth] = useState(data.tithi.month);
-  const [tithi, setTithi] = useState(data.tithi.tithi);
+  // Only what has been picked but not saved; otherwise the fields follow the saved tithi.
+  const [picked, setPicked] = useState<{ month?: number; tithi?: number }>({});
+  const month = picked.month ?? data.tithi.month;
+  const tithi = picked.tithi ?? data.tithi.tithi;
+  // After a save, hold further changes until the new data arrives, so no old list is sent back.
+  const [sentFrom, setSentFrom] = useState<ShradhData | null>(null);
+  const locked = busy || sentFrom === data;
   const contacts = data.contacts ?? [];
 
   async function run(work: () => Promise<void>) {
@@ -85,6 +71,8 @@ export function ShradhPanel({
     setError('');
     try {
       await work();
+      setSentFrom(data);
+      setPicked({});
       onChange();
       return true;
     } catch (reason) {
@@ -197,7 +185,7 @@ export function ShradhPanel({
               <textarea name="notes" rows={3} maxLength={2000} />
             </label>
             <div className="archive-inline-actions shradh-wide">
-              <button type="submit" className="archive-action" disabled={busy}>
+              <button type="submit" className="archive-action" disabled={locked}>
                 Save record
               </button>
               <button
@@ -232,7 +220,7 @@ export function ShradhPanel({
                 <button
                   type="button"
                   className="profile-more"
-                  disabled={busy}
+                  disabled={locked}
                   onClick={() => {
                     if (window.confirm('Remove this record?'))
                       void run(() => send(`${api}?record=${item.record!.id}`, 'DELETE'));
@@ -257,7 +245,10 @@ export function ShradhPanel({
           <div className="profile-fields">
             <label className="auth-field">
               Month (amanta)
-              <select value={month} onChange={(event) => setMonth(Number(event.target.value))}>
+              <select
+                value={month}
+                onChange={(event) => setPicked({ ...picked, month: Number(event.target.value) })}
+              >
                 {MONTHS.map((name, index) => (
                   <option value={index} key={name}>
                     {name}
@@ -267,7 +258,10 @@ export function ShradhPanel({
             </label>
             <label className="auth-field">
               Tithi
-              <select value={tithi} onChange={(event) => setTithi(Number(event.target.value))}>
+              <select
+                value={tithi}
+                onChange={(event) => setPicked({ ...picked, tithi: Number(event.target.value) })}
+              >
                 {tithiChoices.map((choice) => (
                   <option value={choice.value} key={choice.value}>
                     {choice.label}
@@ -280,7 +274,7 @@ export function ShradhPanel({
             <button
               type="button"
               className="archive-action"
-              disabled={busy}
+              disabled={locked}
               onClick={() => void run(() => send(api, 'PUT', { month, tithi }))}
             >
               Use this tithi
@@ -289,7 +283,7 @@ export function ShradhPanel({
               <button
                 type="button"
                 className="archive-action archive-action--outline"
-                disabled={busy}
+                disabled={locked}
                 onClick={() => void run(() => send(api, 'PUT', { month: null, tithi: null }))}
               >
                 Back to calculated
@@ -298,7 +292,7 @@ export function ShradhPanel({
             <button
               type="button"
               className="archive-action archive-action--outline"
-              disabled={busy}
+              disabled={locked}
               onClick={() => void run(() => send(api, 'PUT', { remindersOff: !data.remindersOff }))}
             >
               {data.remindersOff ? 'Turn reminders on' : 'Turn reminders off'}
@@ -314,7 +308,7 @@ export function ShradhPanel({
                 <button
                   type="button"
                   className="profile-more"
-                  disabled={busy}
+                  disabled={locked}
                   onClick={() =>
                     void run(() =>
                       send(api, 'PUT', { contacts: contacts.filter((item) => item !== contact) }),
@@ -355,7 +349,7 @@ export function ShradhPanel({
             <button
               type="submit"
               className="archive-action archive-action--outline"
-              disabled={busy}
+              disabled={locked}
             >
               <Icon name="mail" size={16} /> Add contact
             </button>

@@ -1,8 +1,9 @@
 import { foreignOriginResponse, isForeignOrigin } from '@/lib/http/origin';
 import { NextResponse } from 'next/server';
 
-import { hiddenPhotos } from '@/lib/profile/photo-details';
+import { hiddenPhotos, savePhotoDetail } from '@/lib/profile/photo-details';
 import { recordUpload } from '@/lib/profile/server';
+import { LEVELS, type Level } from '@/lib/profile/visibility';
 import { resolveTreeAccess } from '@/lib/auth/tree-access';
 import { SyncTokenGrampsBroker } from '@/lib/gramps/broker';
 import { GenealogyOperations } from '@/lib/gramps/operations';
@@ -64,16 +65,45 @@ export async function GET(_request: Request, context: RouteContext) {
 export async function POST(request: Request, context: RouteContext) {
   if (isForeignOrigin(request)) return foreignOriginResponse();
   try {
-    const file = (await request.formData()).get('file');
+    const form = await request.formData();
+    const file = form.get('file');
+    const audience = String(form.get('audience') ?? 'tree') as Level;
+    if (!LEVELS.includes(audience))
+      return NextResponse.json({ error: 'Choose who can see this photo.' }, { status: 422 });
     if (!(file instanceof File))
       return NextResponse.json({ error: 'Choose a file to upload.' }, { status: 422 });
     validateMediaUpload(file);
     await assertContentMatches(file);
     const access = await resolveTreeAccess((await context.params).treeId);
-    const media = await new GenealogyOperations(
+    const operations = new GenealogyOperations(
       new SyncTokenGrampsBroker(async () => access.syncToken),
-    ).createMedia(access, file, file.type);
+    );
+    const media = await operations.createMedia(access, file, file.type);
     const created = (Array.isArray(media) ? media[0] : media) as { handle?: string } | undefined;
+    // A restricted photo is restricted before anyone is told it exists, or it is removed again.
+    if (audience !== 'tree') {
+      try {
+        if (!created?.handle) throw new Error('The new photo has no handle.');
+        await savePhotoDetail(access.productTreeId, created.handle, {
+          year: null,
+          month: null,
+          day: null,
+          audience,
+          ownerId: access.userId,
+        });
+      } catch (error) {
+        console.error('Photo privacy could not be saved', error);
+        // The uploader may lack the delete role; this only undoes their own upload.
+        if (created?.handle)
+          await operations
+            .deleteMedia({ ...access, role: 'owner' }, created.handle)
+            .catch((reason) => console.error('Restricted upload could not be removed', reason));
+        return NextResponse.json(
+          { error: 'The photo could not be kept private, so it was not added. Please try again.' },
+          { status: 503 },
+        );
+      }
+    }
     // Remembers who uploaded it, for that member's profile. A failure here keeps the upload.
     if (created?.handle)
       await recordUpload(access.productTreeId, created.handle, access.userId).catch((error) =>

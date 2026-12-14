@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { LANGUAGES, kinTerm } from '../../src/lib/kin-terms.ts';
 import { buildGraph, findRelatives } from '../../src/lib/kinship.ts';
-import { planMerge, scopeHandles } from '../../src/lib/merge/plan.ts';
+import { likelyFinder, planMerge, scopeHandles } from '../../src/lib/merge/plan.ts';
 
 const person = (handle, gender, born) => ({
   handle,
@@ -71,4 +71,18 @@ test('a merge copies the chosen branch and joins matched people once', () => {
   assert.equal(plan.personUpdates[0].handle, 'theirFather');
   const classes = plan.objects.map((item) => item._class);
   assert.ok(classes.lastIndexOf('Person') < classes.indexOf('Family'));
+});
+
+test('merge suggestions share a name and come nearest birth year first', () => {
+  const find = likelyFinder([
+    { name: 'Asha Rao', year: 1950 },
+    { name: 'Asha Rao', year: 1990 },
+    { name: 'Ravi Rao', year: 1951 },
+    { name: 'Meera Shah', year: 1950 },
+  ]);
+  assert.deepEqual(
+    find({ name: 'Asha Rao', year: 1988 }).map((item) => `${item.name} ${item.year}`),
+    ['Asha Rao 1990', 'Asha Rao 1950', 'Ravi Rao 1951'],
+  );
+  assert.equal(find({ name: 'Asha Rao', year: 1988 }, 1).length, 1);
 });

@@ -20,7 +20,16 @@ export function ProductNavigation() {
             : pathname?.startsWith(href) ||
               (href === '/app/workspaces' && pathname?.startsWith('/app/tree/'));
         return (
-          <Link href={href} key={href} aria-current={active ? 'page' : undefined}>
+          <Link
+            // Feedback carries the page it was opened from.
+            href={
+              href === '/app/feedback' && !active
+                ? { pathname: href, query: { from: pathname } }
+                : href
+            }
+            key={href}
+            aria-current={active ? 'page' : undefined}
+          >
             <span className="archive-nav__mark" aria-hidden="true">
               <Icon name={icon} size={22} />
             </span>

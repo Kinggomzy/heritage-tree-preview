@@ -140,7 +140,9 @@ export function RelativeFinder({
               <span className="monogram" aria-hidden="true">
                 {relative.name.charAt(0)}
               </span>
-              <strong>{kin.of(relative)}</strong>
+              <strong>
+                <bdi>{kin.of(relative)}</bdi>
+              </strong>
               {profileHref ? (
                 <a href={profileHref(relative.handle)}>{relative.name}</a>
               ) : (

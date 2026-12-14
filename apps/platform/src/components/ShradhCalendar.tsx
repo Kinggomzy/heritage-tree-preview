@@ -2,24 +2,11 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { countdown, spokenDate } from '@/components/ShradhPanel';
-import { KINDS, type Kind } from '@/lib/hindu/shradh';
-
-type Data = {
-  today: { label: string; samvat: number };
-  people: Array<{
-    handle: string;
-    name: string;
-    death: string;
-    upcoming: Array<{ kind: Kind; date: string; daysAway: number; label: string }>;
-    favourites: string[];
-  }>;
-  mine: { reminders: boolean; whatsapp: string };
-  whatsappReady: boolean;
-};
+import { KINDS, countdown, spokenDate } from '@/lib/hindu/shradh';
+import type { CalendarData } from '@/lib/shradh/calendar-data';
 
 export function ShradhCalendar({ treeId }: { treeId: string }) {
-  const [data, setData] = useState<Data | null>(null);
+  const [data, setData] = useState<CalendarData | null>(null);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState('');
   const base = `/app/tree/${encodeURIComponent(treeId)}`;
@@ -29,8 +16,8 @@ export function ShradhCalendar({ treeId }: { treeId: string }) {
     const controller = new AbortController();
     void fetch(api, { signal: controller.signal })
       .then(async (response) => {
-        const body = await response.json();
-        if (!response.ok) throw new Error(body.error ?? 'Unable to open the calendar.');
+        const body = await response.json().catch(() => null);
+        if (!response.ok || !body) throw new Error(body?.error ?? 'Unable to open the calendar.');
         if (!controller.signal.aborted) setData(body);
       })
       .catch((reason: Error) => {

@@ -209,9 +209,11 @@ export function FamilyTreeCanvas({
                       </span>
                       <strong>{name}</strong>
                       <small>
-                        {current
-                          ? 'Starting person'
-                          : kin.of(titles.get(card.handle) ?? { title: '' })}
+                        <bdi>
+                          {current
+                            ? 'Starting person'
+                            : kin.of(titles.get(card.handle) ?? { title: '' })}
+                        </bdi>
                       </small>
                     </button>
                     {profileHref && (

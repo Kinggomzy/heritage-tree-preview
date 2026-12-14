@@ -2,11 +2,12 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
-import { LanguagePicker, useKinLanguage } from '@/components/KinLanguage';
+import { useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { LanguagePicker, kinName, useKinLanguage } from '@/components/KinLanguage';
 import { Pagination, paginate } from '@/components/Pagination';
 import { usePortraits } from '@/components/usePortraits';
 import { dateLabel } from '@/lib/gramps/dates';
+import type { Language } from '@/lib/kin-terms';
 import type { ListRow } from '@/lib/list-view';
 
 const PAGE_SIZE = 25;
@@ -19,8 +20,8 @@ const day = (value: number) =>
       })
     : '';
 
-type Column = 'name' | 'relation' | 'gender' | 'born' | 'died' | 'tithi' | 'gotra' | 'hometown';
-const COLUMNS: Array<[Column | 'city' | 'occupation', string]> = [
+type Column = Exclude<keyof ListRow, 'handle' | 'steps'>;
+const COLUMNS: Array<[Column, string]> = [
   ['name', 'Name'],
   ['relation', 'Relation'],
   ['gender', 'Gender'],
@@ -33,59 +34,76 @@ const COLUMNS: Array<[Column | 'city' | 'occupation', string]> = [
   ['occupation', 'Occupation'],
 ];
 
+const cell = (row: ListRow, column: Column, language: Language): string => {
+  if (column === 'born') return day(row.born);
+  if (column === 'died') return row.died === null ? '' : day(row.died) || 'Date not recorded';
+  if (column === 'relation') return row.steps ? kinName(language, row) : row.relation;
+  if (column === 'gender') return row.gender === 'unknown' ? '' : row.gender;
+  return row[column];
+};
+
 export function FamilyTable({ treeId }: { treeId: string }) {
   const [data, setData] = useState<{ focus: string; rows: ListRow[] } | null>(null);
   const [error, setError] = useState('');
-  const [person, setPerson] = useState('');
+  // A new object for each choice, so choosing the same person again retries.
+  const [asked, setAsked] = useState({ person: '' });
   const [query, setQuery] = useState('');
-  const [sort, setSort] = useState<{ column: (typeof COLUMNS)[number][0]; down: boolean }>({
+  const [sort, setSort] = useState<{ column: Column; down: boolean }>({
     column: 'name',
     down: false,
   });
   const [page, setPage] = useState(1);
   const portraits = usePortraits(treeId);
-  const kin = useKinLanguage();
+  const { language } = useKinLanguage();
+  const search = useDeferredValue(query);
   const base = `/app/tree/${encodeURIComponent(treeId)}`;
 
   useEffect(() => {
     const controller = new AbortController();
-    const query = person ? `?person=${encodeURIComponent(person)}` : '';
+    const query = asked.person ? `?person=${encodeURIComponent(asked.person)}` : '';
     void fetch(`/api/trees/${encodeURIComponent(treeId)}/list${query}`, {
       signal: controller.signal,
     })
       .then(async (response) => {
-        const body = await response.json();
-        if (!response.ok) throw new Error(body.error ?? 'Unable to open the table.');
+        const body = await response.json().catch(() => null);
+        if (!response.ok || !body) throw new Error(body?.error ?? 'Unable to open the table.');
         if (!controller.signal.aborted) setData(body);
       })
       .catch((reason: Error) => {
         if (!controller.signal.aborted) setError(reason.message);
       });
     return () => controller.abort();
-  }, [treeId, person]);
+  }, [treeId, asked]);
 
-  const shown = (row: ListRow, column: (typeof COLUMNS)[number][0]) => {
-    if (column === 'born') return day(row.born);
-    if (column === 'died') return row.died === null ? '' : day(row.died) || 'Date not recorded';
-    if (column === 'relation') return row.steps ? kin.of(row) : row.relation;
-    if (column === 'gender') return row.gender === 'unknown' ? '' : row.gender;
-    return row[column];
-  };
-  const order = (row: ListRow) =>
-    sort.column === 'born'
-      ? String(row.born || 99999999)
-      : sort.column === 'died'
-        ? String(row.died || 99999999)
-        : shown(row, sort.column) || '\uffff';
-  const matches = (data?.rows ?? [])
-    .filter((row) =>
-      COLUMNS.map(([column]) => shown(row, column))
-        .join(' ')
-        .toLowerCase()
-        .includes(query.trim().toLowerCase()),
-    )
-    .sort((a, b) => order(a).localeCompare(order(b)) * (sort.down ? -1 : 1));
+  // Every cell's words, built once for each load and language, not on each keystroke.
+  const table = useMemo(
+    () =>
+      (data?.rows ?? []).map((row) => {
+        const words = Object.fromEntries(
+          COLUMNS.map(([column]) => [column, cell(row, column, language)]),
+        ) as Record<Column, string>;
+        return { row, words, all: Object.values(words).join(' ').toLowerCase() };
+      }),
+    [data, language],
+  );
+  const matches = useMemo(() => {
+    const order = ({ row, words }: (typeof table)[number]) =>
+      sort.column === 'born'
+        ? String(row.born || 99999999)
+        : sort.column === 'died'
+          ? String(row.died || 99999999)
+          : words[sort.column] || '\uffff';
+    const wanted = search.trim().toLowerCase();
+    return table
+      .filter((item) => item.all.includes(wanted))
+      .sort((a, b) => order(a).localeCompare(order(b)) * (sort.down ? -1 : 1));
+  }, [table, search, sort]);
+  const people = useMemo(
+    () => [...(data?.rows ?? [])].sort((a, b) => a.name.localeCompare(b.name)),
+    [data],
+  );
   const pageShown = paginate(matches, page, PAGE_SIZE);
+  const chosen = error ? data?.focus : asked.person || data?.focus;
 
   return (
     <main className="workspace archive-workspace">
@@ -97,12 +115,13 @@ export function FamilyTable({ treeId }: { treeId: string }) {
       <h1 className="workspace__title">
         Everyone, <em>side by side.</em>
       </h1>
-      {error ? (
-        <p role="alert">{error}</p>
-      ) : !data ? (
-        <p className="archive-profile-loading" role="status">
-          Gathering the family…
-        </p>
+      {error && <p role="alert">{error}</p>}
+      {!data ? (
+        !error && (
+          <p className="archive-profile-loading" role="status">
+            Gathering the family…
+          </p>
+        )
       ) : (
         <>
           <div className="kin-controls">
@@ -119,20 +138,26 @@ export function FamilyTable({ treeId }: { treeId: string }) {
             </label>
             <label className="auth-field">
               Relations seen from
-              <select value={data.focus} onChange={(event) => setPerson(event.target.value)}>
-                {[...data.rows]
-                  .sort((a, b) => a.name.localeCompare(b.name))
-                  .map((row) => (
-                    <option value={row.handle} key={row.handle}>
-                      {row.name}
-                    </option>
-                  ))}
+              <select
+                value={chosen}
+                onChange={(event) => {
+                  setError('');
+                  setAsked({ person: event.target.value });
+                }}
+              >
+                {people.map((row) => (
+                  <option value={row.handle} key={row.handle}>
+                    {row.name}
+                  </option>
+                ))}
               </select>
             </label>
           </div>
           <div className="kin-summary">
             <p className="archive-result-count" role="status">
-              {matches.length} {matches.length === 1 ? 'person' : 'people'}
+              {chosen === data.focus
+                ? `${matches.length} ${matches.length === 1 ? 'person' : 'people'}`
+                : 'Loading relations…'}
             </p>
             <LanguagePicker />
           </div>
@@ -166,7 +191,7 @@ export function FamilyTable({ treeId }: { treeId: string }) {
                 </tr>
               </thead>
               <tbody>
-                {pageShown.items.map((row) => (
+                {pageShown.items.map(({ row, words }) => (
                   <tr key={row.handle}>
                     <th scope="row">
                       <Link href={`${base}/people/${encodeURIComponent(row.handle)}`}>
@@ -187,7 +212,9 @@ export function FamilyTable({ treeId }: { treeId: string }) {
                       </Link>
                     </th>
                     {COLUMNS.slice(1).map(([column]) => (
-                      <td key={column}>{shown(row, column) || '—'}</td>
+                      <td key={column}>
+                        <bdi>{words[column] || '—'}</bdi>
+                      </td>
                     ))}
                   </tr>
                 ))}

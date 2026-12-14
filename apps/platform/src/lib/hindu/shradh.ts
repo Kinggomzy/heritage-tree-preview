@@ -135,3 +135,14 @@ export const tithiChoices = Array.from({ length: 30 }, (_, index) => ({
   label: `${index < 15 ? 'Shukla' : 'Krishna'} ${tithiName(index + 1)}`,
 }));
 export { MONTHS };
+
+export const spokenDate = (iso: string) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-IN', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+export const countdown = (days: number) =>
+  days <= 0 ? 'Today' : days === 1 ? 'Tomorrow' : `In ${days} days`;

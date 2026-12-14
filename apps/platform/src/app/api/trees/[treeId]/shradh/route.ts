@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getPayload } from 'payload';
 import config from '../../../../../../payload.config';
+import type { CalendarData } from '@/lib/shradh/calendar-data';
 
 import { resolveTreeAccess } from '@/lib/auth/tree-access';
 import { visibleRecords } from '@/lib/gramps/privacy';
@@ -80,7 +81,7 @@ export async function GET(_request: Request, context: RouteContext) {
           whatsapp: row?.whatsappNumber ?? '',
         },
         whatsappReady: whatsappReady(),
-      },
+      } satisfies CalendarData,
       { headers: { 'Cache-Control': 'private, no-store' } },
     );
   } catch (error) {
