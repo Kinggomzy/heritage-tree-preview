@@ -1,13 +1,13 @@
 export default function GenealogyPage() {
   return (
-    <main>
-      <h1>Genealogy workspace</h1>
-      <p>
+    <main className="workspace">
+      <h1 className="workspace__title">Genealogy workspace</h1>
+      <p className="workspace__lede">
         People, families, relationships, notes, attributes, privacy, and media are managed through
         the connected Gramps tree.
       </p>
       <nav aria-label="Genealogy tools">
-        <ul>
+        <ul className="plain-links">
           <li>
             <Link href="/app/trees">Choose a tree to manage people and families</Link>
           </li>

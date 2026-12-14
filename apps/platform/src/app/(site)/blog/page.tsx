@@ -15,15 +15,17 @@ export default async function BlogIndexPage() {
   return (
     <main className="workspace">
       <h1 className="workspace__title">Notes for family historians.</h1>
-      {docs.map((post) => (
-        <article key={post.id} className="archive-profile archive-tool-section">
-          <CmsImage media={post.featuredImage} />
-          <h2>
-            <Link href={`/blog/${post.slug}`}>{post.title}</Link>
-          </h2>
-          <p>{post.excerpt}</p>
-        </article>
-      ))}
+      <div className="blog-grid">
+        {docs.map((post) => (
+          <article key={post.id} className="archive-profile">
+            <CmsImage media={post.featuredImage} />
+            <h2>
+              <Link href={`/blog/${post.slug}`}>{post.title}</Link>
+            </h2>
+            <p>{post.excerpt}</p>
+          </article>
+        ))}
+      </div>
     </main>
   );
 }

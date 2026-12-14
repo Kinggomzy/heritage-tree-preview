@@ -1,0 +1,356 @@
+/* Spacing rhythm, alignment and motion. Loaded last.
+   The CSS reset removes every margin, so plain sections state their own rhythm here. */
+
+:root {
+  --gutter: clamp(1rem, 2.5vw, 2.25rem);
+}
+
+/* ---------- one gutter for header, pages and footer (full width is kept) ---------- */
+.public-shell__header,
+.public-shell__footer,
+.product-shell .product-shell__header {
+  padding-inline: var(--gutter);
+}
+.workspace,
+.home > section,
+.faq-page,
+.plans-page {
+  width: calc(100% - 2 * var(--gutter));
+  margin-inline: auto;
+}
+.workspace {
+  padding-block: clamp(1.25rem, 2.5vw, 2.25rem) clamp(2.5rem, 5vw, 4rem);
+}
+.faq-page,
+.plans-page {
+  padding-inline: 0;
+}
+
+/* ---------- vertical rhythm inside plain sections ---------- */
+:where(.archive-profile, .archive-empty, .duplicate-workspace) > :where(* + *) {
+  margin-top: 0.9rem;
+}
+:where(.archive-profile) > :where(* + h2, * + h3) {
+  margin-top: 1.75rem;
+}
+:where(.archive-profile h2) {
+  font-size: 1.45rem;
+  line-height: 1.25;
+}
+:where(.archive-profile h3) {
+  font-size: 1.1rem;
+  line-height: 1.3;
+}
+.archive-profile {
+  padding: clamp(1.15rem, 2vw, 1.75rem);
+}
+:where(.archive-profile li, .archive-profile details, .archive-profile article) > :where(* + *) {
+  margin-top: 0.6rem;
+}
+:where(.archive-profile ul, .archive-profile ol):not([class]) {
+  display: grid;
+  gap: 0.9rem;
+}
+.archive-account-links,
+.archive-session-list,
+.archive-collaborator-list {
+  display: grid;
+  gap: 1rem;
+}
+.archive-settings-stack,
+.archive-record-layout > section > * + * {
+  margin-top: 1.25rem;
+}
+.archive-settings-stack {
+  display: grid;
+  gap: 1.25rem;
+}
+.archive-settings-stack > * + * {
+  margin-top: 0;
+}
+.archive-section-heading {
+  margin-bottom: 1.1rem;
+}
+.archive-tool-section {
+  margin-top: clamp(2rem, 4vw, 3rem);
+}
+
+/* pages whose blocks used to touch */
+.workspace__lede {
+  margin-bottom: 1.5rem;
+}
+.workspace__title + p:not([class]) {
+  margin-top: 1rem;
+}
+.workspace > p:not([class]) + p:not([class]) {
+  margin-top: 0.75rem;
+}
+.workspace__lede + button,
+.duplicate-workspace > button {
+  margin-bottom: 0.25rem;
+}
+.kin-controls + *,
+.kin-summary + *,
+.kin-controls ~ button,
+.kin-controls + button + .kin-summary {
+  margin-top: 1.1rem;
+}
+.kin-summary .archive-result-count {
+  margin-block: 0;
+}
+.profile .kin-language + .profile-upload,
+.profile .profile-upload {
+  margin-top: 0.75rem;
+}
+.profile .profile-upload + section,
+.profile section + section {
+  margin-top: 1.75rem;
+}
+.profile section > h2 {
+  margin-bottom: 0.9rem;
+}
+
+/* The explanatory card beside the transfer tools has no icon column. */
+aside.archive-start {
+  display: block;
+}
+aside.archive-start > * + * {
+  margin-top: 0.75rem;
+}
+
+/* record titles are links, not boxes within boxes */
+.archive-evidence-record strong a {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* ---------- forms and buttons ---------- */
+.workspace button,
+.workspace .archive-action,
+.auth-card button[type='submit'] {
+  border-radius: var(--radius-pill);
+}
+.workspace button {
+  padding-inline: 1.15rem;
+}
+.profile-fields > button,
+.profile-fields > .archive-action {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+.auth-card input:not([type='checkbox']) {
+  min-height: 3rem;
+}
+.auth-card form {
+  display: grid;
+  gap: 0.9rem;
+}
+.auth-card > * + p {
+  margin-top: 0.9rem;
+}
+.workspace input,
+.workspace select,
+.workspace textarea,
+.auth-card input {
+  transition:
+    border-color 200ms ease,
+    box-shadow 200ms ease;
+}
+.workspace input:focus-visible,
+.workspace select:focus-visible,
+.workspace textarea:focus-visible,
+.auth-card input:focus-visible {
+  box-shadow: 0 0 0 4px rgb(var(--glow) / 0.18);
+}
+.archive-tree-card a + a,
+.archive-tree-card button + a {
+  margin-left: 0.75rem;
+}
+
+/* ---------- unstyled lists ---------- */
+.plain-links {
+  display: grid;
+  gap: 0.75rem;
+  margin: 1.5rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ---------- blog ---------- */
+.blog-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+  gap: 1.5rem;
+  margin-top: 1.75rem;
+}
+.blog-grid .archive-hero-media {
+  margin: 0;
+}
+.blog-grid .archive-hero-media img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  object-position: top;
+  border-radius: 14px;
+}
+.workspace > .archive-hero-media img {
+  width: auto;
+  max-width: 100%;
+  max-height: 62vh;
+  margin-inline: auto;
+}
+
+/* ---------- public header and footer ---------- */
+.public-shell__footer p,
+.public-shell__footer strong {
+  white-space: nowrap;
+}
+.public-shell__footer {
+  flex-wrap: wrap;
+  column-gap: 3rem;
+  row-gap: 1.5rem;
+  padding-block: 2rem;
+}
+.public-shell__footer a {
+  min-height: 36px;
+}
+@media (max-width: 520px) {
+  .public-shell__header {
+    column-gap: 0.5rem;
+    row-gap: 0.25rem;
+    padding-block: 0.6rem;
+  }
+  .public-shell__brand {
+    gap: 0.4rem;
+    font-size: 1rem;
+  }
+  .public-shell__sign-in {
+    padding-inline: 0.5rem;
+  }
+  .public-shell__cta {
+    padding-inline: 0.8rem;
+    font-size: 0.8rem;
+    white-space: nowrap;
+  }
+}
+
+/* ---------- motion ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  /* One arrival per page: the blocks of a page rise in turn. */
+  .workspace > *:not(dialog),
+  .faq-page > *,
+  .plans-page > *,
+  .auth-card {
+    animation: arrive 620ms var(--ease) backwards;
+  }
+  .workspace > :nth-child(2),
+  .faq-page > :nth-child(2),
+  .plans-page > :nth-child(2) {
+    animation-delay: 60ms;
+  }
+  .workspace > :nth-child(3),
+  .faq-page > :nth-child(3),
+  .plans-page > :nth-child(3) {
+    animation-delay: 120ms;
+  }
+  .workspace > :nth-child(4) {
+    animation-delay: 180ms;
+  }
+  .workspace > :nth-child(n + 5) {
+    animation-delay: 240ms;
+  }
+
+  /* A change of profile section, table page or list arrives the same way. */
+  .profile-timeline > li,
+  .kin-grid > li,
+  .profile-photos > li,
+  .family-table tbody tr,
+  .shradh-dates > li {
+    animation: arrive 480ms var(--ease) backwards;
+  }
+  :is(.profile-timeline, .kin-grid, .profile-photos, .shradh-dates) > li:nth-child(2),
+  .family-table tbody tr:nth-child(2) {
+    animation-delay: 45ms;
+  }
+  :is(.profile-timeline, .kin-grid, .profile-photos, .shradh-dates) > li:nth-child(3),
+  .family-table tbody tr:nth-child(3) {
+    animation-delay: 90ms;
+  }
+  :is(.profile-timeline, .kin-grid, .profile-photos, .shradh-dates) > li:nth-child(n + 4),
+  .family-table tbody tr:nth-child(n + 4) {
+    animation-delay: 135ms;
+  }
+
+  /* cards answer the pointer */
+  .archive-person-list > li,
+  .archive-tree-card,
+  .backup-list > li,
+  .profile-photos > li,
+  .shradh-date,
+  .blog-grid > article {
+    transition:
+      transform 280ms var(--ease),
+      box-shadow 280ms var(--ease),
+      border-color 280ms var(--ease);
+  }
+  .family-table tbody tr {
+    transition: background-color 180ms ease;
+  }
+  .lightbox[open] {
+    animation: arrive 320ms var(--ease);
+  }
+
+  /* Long lists rise into view as they are reached. `translate` leaves hover's `transform` free. */
+  @supports (animation-timeline: view()) {
+    .archive-person-list > li,
+    .backup-list > li,
+    .history-timeline > li,
+    .merge-matches > li {
+      animation: surface linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 90%;
+    }
+  }
+}
+@media (hover: hover) {
+  .archive-person-list > li:hover,
+  .archive-tree-card:hover,
+  .backup-list > li:hover,
+  .profile-photos > li:hover,
+  .shradh-date:hover,
+  .blog-grid > article:hover {
+    transform: translateY(-3px);
+    border-color: rgb(230 193 122 / 0.45);
+    box-shadow:
+      0 26px 50px -30px rgb(6 2 16 / 0.95),
+      0 0 36px -14px rgb(var(--glow) / 0.6);
+  }
+  .family-table tbody tr:hover {
+    background-color: rgb(var(--glow) / 0.08);
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+  }
+}
+@keyframes surface {
+  from {
+    opacity: 0.2;
+    translate: 0 22px;
+  }
+}
+
+/* messages and controls that sat against their neighbours */
+.workspace .archive-form-status:not(:empty) {
+  margin-top: 0.9rem;
+}
+.lineage-controls + * {
+  margin-top: 1rem;
+}

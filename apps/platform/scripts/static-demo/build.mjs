@@ -33,7 +33,7 @@ await build({
     'next/image': join(app, 'scripts/static-demo/image.tsx'),
   },
 });
-const css = ['src/app/globals.css', 'src/app/premium.css', 'src/app/heirloom.css']
+const css = ['src/app/globals.css', 'src/app/premium.css', 'src/app/heirloom.css', 'src/app/polish.css']
   .map((file) => readFileSync(join(app, file), 'utf8').replace(/@import 'tailwindcss';/, ''))
   .join('\n');
 writeFileSync(

@@ -7,6 +7,7 @@ import { Figtree, Marcellus } from 'next/font/google';
 import '../globals.css';
 import '../premium.css';
 import '../heirloom.css';
+import '../polish.css';
 
 // Marcellus is drawn from Roman stone lettering, the hand of family memorials.
 const display = Marcellus({

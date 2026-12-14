@@ -60,7 +60,7 @@ export default function RecordsPage() {
     <RecordCollection key={`${treeId}-${type}`} treeId={treeId} type={type as Kind} />
   ) : (
     <main className="workspace">
-      <h1>Record type unavailable</h1>
+      <h1 className="workspace__title">Record type unavailable</h1>
       <Link href="/app/workspaces">Choose a tree</Link>
     </main>
   );
