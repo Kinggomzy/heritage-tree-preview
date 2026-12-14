@@ -354,3 +354,9 @@ aside.archive-start > * + * {
 .lineage-controls + * {
   margin-top: 1rem;
 }
+
+/* a page rendered inside another page shell (the static preview) keeps one gutter, not two */
+.workspace .workspace {
+  width: 100%;
+  padding-block: 0;
+}

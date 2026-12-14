@@ -5136,6 +5136,12 @@ aside.archive-start > * + * {
   margin-top: 1rem;
 }
 
+/* a page rendered inside another page shell (the static preview) keeps one gutter, not two */
+.workspace .workspace {
+  width: 100%;
+  padding-block: 0;
+}
+
 .static-demo{width:100%;padding:20px clamp(12px,2vw,32px) 60px}
 .static-demo__notice{font-size:13px;color:var(--muted)}
 .static-demo__notice a{color:var(--moss)}
