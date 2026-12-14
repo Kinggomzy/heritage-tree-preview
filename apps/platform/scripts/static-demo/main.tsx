@@ -2,6 +2,8 @@
 import './service';
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { FamilyTable } from '@/components/FamilyTable';
+import { ShradhCalendar } from '@/components/ShradhCalendar';
 import { FamilyTreeCanvas } from '@/components/FamilyTreeCanvas';
 import { LineageDirectory } from '@/components/LineageDirectory';
 import { PersonProfile } from '@/components/PersonProfile';
@@ -35,6 +37,8 @@ function portraits(tree: (typeof TREES)[number]) {
 const VIEWS = [
   ['tree', 'Family tree', 'See your ', 'family tree.'],
   ['relatives', 'Relatives', 'Find your ', 'relatives.'],
+  ['table', 'Table', '', ''],
+  ['shradh', 'Shradh calendar', '', ''],
   ['profile', 'Profile', '', ''],
   ['directory', 'Lineage directory', '', ''],
 ] as const;
@@ -117,6 +121,8 @@ function Demo() {
       {view === 'tree' && <FamilyTreeCanvas key={tree.id} {...props} portraits={portraits(tree)} />}
       {view === 'relatives' && <RelativeFinder key={tree.id} {...props} />}
       {view === 'profile' && <PersonProfile key={focus} treeId={tree.id} handle={focus} />}
+      {view === 'table' && <FamilyTable key={tree.id} treeId={tree.id} />}
+      {view === 'shradh' && <ShradhCalendar key={tree.id} treeId={tree.id} />}
       {view === 'directory' && <LineageDirectory key={tree.id} treeId={tree.id} />}
     </main>
   );

@@ -6,6 +6,7 @@ import { SyncTokenGrampsBroker } from '@/lib/gramps/broker';
 import { GenealogyOperations } from '@/lib/gramps/operations';
 import { listPeopleView } from '@/lib/gramps/people-view';
 import { visibleRecords } from '@/lib/gramps/privacy';
+import { withBirth, type NativeEvent, type NativePerson } from '@/lib/shradh/people';
 
 type RouteContext = { params: Promise<{ treeId: string }> };
 
@@ -31,9 +32,16 @@ export async function GET(request: Request, context: RouteContext) {
     const { treeId } = await context.params;
     const access = await resolveTreeAccess(treeId);
     const broker = new SyncTokenGrampsBroker(async () => access.syncToken);
-    const people = await new GenealogyOperations(broker).listPeople(access);
+    const operations = new GenealogyOperations(broker);
+    const [people, events] = await Promise.all([
+      operations.listPeople(access),
+      operations.listEvents(access),
+    ]);
     const { items, ...paging } = listPeopleView(
-      visibleRecords(access.role, people),
+      withBirth(
+        visibleRecords(access.role, people) as unknown as NativePerson[],
+        visibleRecords(access.role, events) as unknown as NativeEvent[],
+      ) as unknown as Array<Record<string, unknown>>,
       new URL(request.url).searchParams,
     );
     return NextResponse.json(

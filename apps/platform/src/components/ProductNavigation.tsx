@@ -7,6 +7,7 @@ const items: ReadonlyArray<readonly [string, string, IconName]> = [
   ['My trees', '/app/workspaces', 'tree'],
   ['Create tree', '/app/trees', 'plus'],
   ['Plans', '/app/subscription', 'card'],
+  ['Feedback', '/app/feedback', 'quote'],
 ];
 export function ProductNavigation() {
   const pathname = usePathname();

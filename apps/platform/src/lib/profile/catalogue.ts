@@ -11,6 +11,7 @@ export const SECTIONS = [
   { key: 'worship', label: 'Family worship and customs', level: 'family' },
   { key: 'roots', label: 'Roots and places', level: 'tree' },
   { key: 'life', label: 'Education and work', level: 'tree' },
+  { key: 'remembrance', label: 'Favourites and remembrance', level: 'family' },
   { key: 'contact', label: 'Contact', level: 'me' },
   { key: 'custom', label: 'Your own categories', level: 'family' },
   { key: 'events', label: 'Life events', level: 'tree' },
@@ -28,6 +29,8 @@ export type Field = {
   by?: { parent: string; choices: Record<string, string[]> };
   /** The field is offered only when another field has one of these values. */
   when?: { key: string; values: string[] };
+  /** Recorded once per marriage, keyed by the partner; edited with the marriages. */
+  perMarriage?: boolean;
 };
 
 const list = (text: string) => text.split('|');
@@ -155,7 +158,7 @@ const SAMPRADAYAS: Record<string, string[]> = {
   Smarta: list('Shringeri|Kanchi|Puri|Dwarka|Jyotirmath'),
 };
 
-type Extra = Partial<Pick<Field, 'options' | 'by' | 'when'>>;
+type Extra = Partial<Pick<Field, 'options' | 'by' | 'when' | 'perMarriage'>>;
 const field = (section: SectionKey, key: string, label: string, extra: Extra = {}): Field => ({
   key,
   label,
@@ -170,15 +173,21 @@ const roots = (key: string, label: string, extra?: Extra) => field('roots', key,
 const life = (key: string, label: string) => field('life', key, label);
 const contact = (key: string, label: string) => field('contact', key, label);
 
+const LANGUAGES = list(
+  'Hindi|Bengali|Marathi|Telugu|Tamil|Gujarati|Urdu|Kannada|Odia|Malayalam|Punjabi|Assamese|Maithili|Konkani|Sindhi|Nepali|English|Arabic|Hebrew|Yiddish|Persian|Spanish|Portuguese|French|German|Mandarin|Cantonese|Japanese|Korean|Swahili|Yoruba',
+);
+
+const GOTRAS = [
+  ...Object.keys(PRAVARAS),
+  ...list('Sandhu|Sidhu|Gill|Dhillon|Grewal|Garg|Goyal|Bansal|Mittal|Singhal'),
+];
+
 // Order matters: a field that depends on another is listed after it.
 export const FIELDS: Field[] = [
   about('nickname', 'Nickname or pet name'),
   about('religiousName', 'Religious or spiritual name'),
-  about('motherTongue', 'Mother tongue', {
-    options: list(
-      'Hindi|Bengali|Marathi|Telugu|Tamil|Gujarati|Urdu|Kannada|Odia|Malayalam|Punjabi|Assamese|Maithili|Konkani|Sindhi|Nepali|English|Arabic|Hebrew|Yiddish|Persian|Spanish|Portuguese|French|German|Mandarin|Cantonese|Japanese|Korean|Swahili|Yoruba',
-    ),
-  }),
+  about('motherTongue', 'Mother tongue', { options: LANGUAGES }),
+  about('fatherTongue', 'Father tongue', { options: LANGUAGES }),
   about('languages', 'Other languages'),
   about('nationality', 'Nationality'),
   about('bio', 'In their own words'),
@@ -249,13 +258,10 @@ export const FIELDS: Field[] = [
     options: list('Amritdhari|Keshdhari|Sahajdhari'),
   }),
 
-  lineage('gotra', 'Gotra or got', {
-    when: DHARMIC,
-    options: [
-      ...Object.keys(PRAVARAS),
-      ...list('Sandhu|Sidhu|Gill|Dhillon|Grewal|Garg|Goyal|Bansal|Mittal|Singhal'),
-    ],
-  }),
+  lineage('gotra', 'Gotra at birth (before marriage)', { when: DHARMIC, options: GOTRAS }),
+  lineage('gotraMarried', 'Gotra after marriage (current)', { when: DHARMIC, options: GOTRAS }),
+  lineage('marriageGotra', 'Gotra after this marriage', { perMarriage: true, options: GOTRAS }),
+  lineage('marriageDate', 'Date of this marriage', { perMarriage: true }),
   lineage('pravara', 'Pravara', { when: HINDU, by: { parent: 'gotra', choices: PRAVARAS } }),
   lineage('mul', 'Mool, mul or kul', { when: DHARMIC }),
   lineage('mukh', 'Mukh / mukhya', { when: DHARMIC }),
@@ -352,6 +358,12 @@ export const FIELDS: Field[] = [
   life('employer', 'Workplace'),
   life('achievements', 'Honours and achievements'),
   life('interests', 'Interests'),
+
+  field('remembrance', 'favouriteFood', 'Favourite foods'),
+  field('remembrance', 'favouriteSweet', 'Favourite sweets'),
+  field('remembrance', 'favouriteDrink', 'Favourite drinks'),
+  field('remembrance', 'favouriteFruit', 'Favourite fruits'),
+  field('remembrance', 'remembranceWishes', 'Wishes for remembrance'),
 
   contact('email', 'Email'),
   contact('phone', 'Phone'),

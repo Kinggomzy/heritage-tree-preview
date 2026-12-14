@@ -6,6 +6,7 @@ import { SyncTokenGrampsBroker } from '@/lib/gramps/broker';
 import { GenealogyOperations } from '@/lib/gramps/operations';
 import { visibleRecords } from '@/lib/gramps/privacy';
 import { hasTreeCapability } from '@/lib/auth/capabilities';
+import { withBirth, withMarriage, type NativeEvent } from '@/lib/shradh/people';
 import { buildGraph, findRelatives, type KinFamily, type KinPerson } from '@/lib/kinship';
 import type { Entry, Privacy, Viewer } from './visibility';
 
@@ -67,13 +68,22 @@ export async function saveProfile(
 /** The visible people and families, plus who the viewer is in this tree. */
 export async function treeContext(access: TreeAccess & { syncToken: string }) {
   const operations = operationsFor(access);
-  const [allPeople, allFamilies, rows] = await Promise.all([
+  const [allPeople, allFamilies, allEvents, rows] = await Promise.all([
     operations.listPeople(access),
     operations.listFamilies(access),
+    operations.listEvents(access),
     profileRows(access.productTreeId),
   ]);
-  const people = visibleRecords(access.role, allPeople) as unknown as KinPerson[];
-  const families = visibleRecords(access.role, allFamilies) as unknown as KinFamily[];
+  const visibleEvents = visibleRecords(access.role, allEvents) as unknown as NativeEvent[];
+  const events = new Map(visibleEvents.map((event) => [event.handle, event]));
+  const people = withBirth(
+    visibleRecords(access.role, allPeople) as unknown as KinPerson[],
+    visibleEvents,
+  );
+  const families = withMarriage(
+    visibleRecords(access.role, allFamilies) as Array<{ event_ref_list?: Array<{ ref?: string }> }>,
+    visibleEvents,
+  ) as unknown as KinFamily[];
   const graph = buildGraph(people, families);
   const viewerPerson = rows.find((row) => row.userId === access.userId)?.personHandle;
   const closeToViewer = new Set(
@@ -92,7 +102,7 @@ export async function treeContext(access: TreeAccess & { syncToken: string }) {
       claimed: Boolean(owner),
     };
   };
-  return { operations, people, families, graph, rows, viewerPerson, viewerOf };
+  return { operations, events, people, families, graph, rows, viewerPerson, viewerOf };
 }
 
 export async function likesFor(treeId: string, handles: string[], userId: string) {
@@ -140,10 +150,23 @@ export async function uploadsBy(treeId: string, userId: string): Promise<string[
 
 export async function deleteTreeProfileData(treeId: string) {
   const payload = await getPayload({ config });
-  for (const collection of ['person-profiles', 'photo-likes', 'media-uploads'] as const)
+  for (const collection of [
+    'person-profiles',
+    'photo-likes',
+    'media-uploads',
+    'shradh-records',
+    'shradh-settings',
+    'reminder-log',
+    'photo-details',
+  ] as const)
     await payload.delete({
       collection,
       where: { treeId: { equals: treeId } },
       overrideAccess: true,
     });
+  await payload.delete({
+    collection: 'merge-requests',
+    where: { or: [{ sourceTreeId: { equals: treeId } }, { targetTreeId: { equals: treeId } }] },
+    overrideAccess: true,
+  });
 }

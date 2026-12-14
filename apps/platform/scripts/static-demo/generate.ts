@@ -233,6 +233,10 @@ const HEIRLOOMS = split(
 const RECIPES = split(
   'Festival sweet made with jaggery|Slow-cooked lentils|Flatbread with sesame|Pickled green mango|Honey cake|Fish in coconut gravy|Stuffed vegetables|Rice pudding with cardamom',
 );
+const SWEETS = split('Kheer|Jalebi|Gulab jamun|Ladoo|Halwa|Rasgulla');
+const DRINKS = split('Masala chai|Filter coffee|Buttermilk|Lemon water|Lassi|Tender coconut water');
+const FRUITS = split('Mango|Banana|Guava|Pomegranate|Custard apple|Fig');
+const GOTRA_NAMES = FIELDS.find((field) => field.key === 'gotraMarried')!.options!;
 const STARS = FIELDS.find((field) => field.key === 'janmaNakshatra')!.options!;
 const SIGNS = FIELDS.find((field) => field.key === 'rashi')!.options!;
 
@@ -283,6 +287,12 @@ export function profileEntries(member: Member): Entry[] {
     nickname: () => pick(next, NICKNAMES),
     religiousName: () => `${first}, the name used at family ceremonies`,
     motherTongue: () => tradition.language,
+    fatherTongue: () => tradition.language,
+    favouriteFood: () => pick(next, RECIPES),
+    favouriteSweet: () => pick(next, SWEETS),
+    favouriteDrink: () => pick(next, DRINKS),
+    favouriteFruit: () => pick(next, FRUITS),
+    remembranceWishes: () => 'Share a meal together and feed someone in need',
     languages: () =>
       `${tradition.language === 'English' ? 'French' : 'English'} and the regional language`,
     nationality: () => `Citizen of ${tradition.country}`,
@@ -355,12 +365,20 @@ export function profileEntries(member: Member): Entry[] {
 
   const values: Values = {};
   for (const field of FIELDS) {
-    if (!isOffered(field, values)) continue;
+    if (field.perMarriage || !isOffered(field, values)) continue;
     const choices = choicesFor(field, values);
     values[field.key] =
       shared.get(field.key) ??
       general[field.key]?.() ??
       (choices.length ? pick(lineNext, choices) : NOT_KEPT);
+  }
+
+  // A woman who married keeps her birth gotra and takes her husband's.
+  const husband = member.gender === 0 ? spouses[0] : undefined;
+  if (values.gotraMarried) {
+    if (husband)
+      values.gotraMarried = pick(random(`${tradition.id}:${husband.line}:gotra`), GOTRA_NAMES);
+    else delete values.gotraMarried;
   }
 
   return [
@@ -376,14 +394,37 @@ export function profileEntries(member: Member): Entry[] {
   ];
 }
 
+/** A full death date, so the lunar day can be worked out. */
+export function deathDay(member: Member) {
+  if (member.died === undefined) return undefined;
+  const next = random(`${member.handle}:death`);
+  const two = (value: number) => String(value).padStart(2, '0');
+  return `${member.died}-${two(between(next, 1, 12))}-${two(between(next, 1, 28))}`;
+}
+
+/** Before the couple's first child. */
+export function marriageYear(tree: Tree, one: Member, other: Member) {
+  const born = relations(tree, one.handle)
+    .children.filter((child) => relations(tree, other.handle).children.includes(child))
+    .map((child) => child.born - 1);
+  return Math.min(Math.max(one.born, other.born) + 24, ...born);
+}
+
 export function profileEvents(member: Member) {
   const tree = treeOf(member.handle)!;
-  const { spouses, children } = relations(tree, member.handle);
+  const { spouses, children, father, mother } = relations(tree, member.handle);
   const next = random(`${member.handle}:events`);
   const end = member.died ?? NOW;
-  const events: Array<{ type: string; year: number; place: string; description: string }> = [];
-  const add = (type: string, year: number, place: string, description = '') => {
-    if (year <= end) events.push({ type, year, place, description });
+  type Event = {
+    type: string;
+    year: number;
+    place: string;
+    description: string;
+    people?: Member[];
+  };
+  const events: Event[] = [];
+  const add = (type: string, year: number, place: string, description = '', people?: Member[]) => {
+    if (year <= end) events.push({ type, year, place, description, people });
   };
   add('Birth', member.born, member.birthplace);
   add(
@@ -396,27 +437,23 @@ export function profileEvents(member: Member) {
   add('Finished studies', member.born + 22, pick(next, split(tree.tradition.places)));
   add('Began work', member.born + 23, member.home);
   for (const spouse of spouses)
-    add(
-      'Marriage',
-      Math.max(member.born, spouse.born) + 24,
-      member.home,
-      `Married ${fullName(spouse)}`,
-    );
-  for (const child of children) add('Child born', child.born, child.birthplace, fullName(child));
+    add('Marriage', marriageYear(tree, member, spouse), member.home, '', [spouse]);
+  for (const child of children) add('Child born', child.born, child.birthplace, '', [child]);
+  for (const other of [father, mother, ...spouses])
+    if (other?.died && other.died > member.born)
+      add('Death in the family', other.died, other.home, '', [other]);
   add('Family home', member.born + 35, member.home, 'Settled with the household');
-  if (member.died) {
-    add('Death', member.died, member.home);
-    add('Last rites and remembrance', member.died, member.home, 'Observed by the family');
-  }
+  if (member.died) add('Death', member.died, member.home);
   return events
     .sort((a, b) => a.year - b.year)
     .map((event, index) => ({
       handle: `${member.handle}e${index}`,
       type: event.type,
       date: String(event.year),
-      sort: event.year,
+      sort: event.year * 10_000,
       place: event.place,
       description: event.description,
+      people: event.people?.map((person) => ({ handle: person.handle, name: fullName(person) })),
     }));
 }
 

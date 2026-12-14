@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import {
+  FIELD,
   FIELDS,
   SECTIONS,
   applyChoice,
@@ -19,7 +20,7 @@ export const LEVEL_LABEL: Record<Level, string> = {
   me: 'Only me',
 };
 const CUSTOM = '__custom';
-const LONG = ['bio', 'migration', 'customs', 'address', 'achievements'];
+const LONG = ['remembranceWishes', 'bio', 'migration', 'customs', 'address', 'achievements'];
 
 type CustomRow = { id: number; label: string; value: string; level: Level | '' };
 
@@ -120,9 +121,11 @@ export function ProfileEditor({
   entries,
   privacy,
   claimed,
+  marriages,
   onSave,
   onCancel,
 }: {
+  marriages: Array<{ partner: { handle: string; name: string } }>;
   entries: Entry[];
   privacy: Privacy;
   claimed: boolean;
@@ -131,7 +134,12 @@ export function ProfileEditor({
 }) {
   const [values, setValues] = useState<Values>(() =>
     Object.fromEntries(
-      entries.filter((entry) => entry.key !== 'custom').map((entry) => [entry.key, entry.value]),
+      entries
+        .filter((entry) => entry.key !== 'custom')
+        .map((entry) => [
+          FIELD.get(entry.key)?.perMarriage ? `${entry.key}:${entry.label}` : entry.key,
+          entry.value,
+        ]),
     ),
   );
   const [levels, setLevels] = useState<Record<string, Level | ''>>(() =>
@@ -157,11 +165,18 @@ export function ProfileEditor({
       return setError('Name each of your own categories.');
     setSaving(true);
     setError('');
-    const standard: Entry[] = FIELDS.filter((field) => values[field.key]?.trim()).map((field) => ({
+    const standard: Entry[] = FIELDS.filter(
+      (field) => !field.perMarriage && values[field.key]?.trim(),
+    ).map((field) => ({
       key: field.key,
       value: values[field.key]!,
       ...(levels[field.key] ? { level: levels[field.key] as Level } : {}),
     }));
+    // Values for marriages no longer listed are kept as they were.
+    for (const [name, value] of Object.entries(values)) {
+      const [key, partner] = name.split(':');
+      if (partner && value?.trim()) standard.push({ key: key!, label: partner, value });
+    }
     const own: Entry[] = rows
       .filter((row) => row.value.trim())
       .map((row) => ({
@@ -200,7 +215,9 @@ export function ProfileEditor({
       {SECTIONS.map((section) => {
         const fields = FIELDS.filter(
           (field) =>
-            field.section === section.key && (isOffered(field, values) || values[field.key]),
+            field.section === section.key &&
+            !field.perMarriage &&
+            (isOffered(field, values) || values[field.key]),
         );
         if (!fields.length) return null;
         return (
@@ -232,6 +249,35 @@ export function ProfileEditor({
           </fieldset>
         );
       })}
+      {marriages.length > 0 && (
+        <fieldset className="profile-card">
+          <legend>Marriages</legend>
+          <p className="profile-hint">The most recent marriage is listed first.</p>
+          {marriages.map(({ partner }) => (
+            <div className="profile-fields" key={partner.handle}>
+              {(['marriageDate', 'marriageGotra'] as const).map((key) => {
+                const name = `${key}:${partner.handle}`;
+                return (
+                  <label className="auth-field" key={key}>
+                    {FIELD.get(key)!.label} to {partner.name}
+                    <input
+                      maxLength={100}
+                      list={key === 'marriageGotra' ? 'gotra-choices' : undefined}
+                      value={values[name] ?? ''}
+                      onChange={(event) => setValues({ ...values, [name]: event.target.value })}
+                    />
+                  </label>
+                );
+              })}
+            </div>
+          ))}
+          <datalist id="gotra-choices">
+            {FIELD.get('marriageGotra')!.options!.map((choice) => (
+              <option value={choice} key={choice} />
+            ))}
+          </datalist>
+        </fieldset>
+      )}
       <fieldset className="profile-card">
         <legend>Your own categories</legend>
         {visibility('custom', 'your own categories')}

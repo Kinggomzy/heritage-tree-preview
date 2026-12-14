@@ -22,6 +22,13 @@ import { ProductAccess } from './src/payload/collections/ProductAccess';
 import { RevisionOperations } from './src/payload/collections/RevisionOperations';
 import { MergeOperations } from './src/payload/collections/MergeOperations';
 import { MediaUploads, PersonProfiles, PhotoLikes } from './src/payload/collections/Profiles';
+import {
+  MergeRequests,
+  PhotoDetails,
+  ReminderLog,
+  ShradhRecords,
+  ShradhSettings,
+} from './src/payload/collections/Family';
 import { productUserEndpoints } from './src/payload/product-users';
 import {
   Contacts,
@@ -104,6 +111,11 @@ export default buildConfig({
     PersonProfiles,
     PhotoLikes,
     MediaUploads,
+    ShradhRecords,
+    ShradhSettings,
+    ReminderLog,
+    PhotoDetails,
+    MergeRequests,
   ],
   globals: [BrandSettings, Navigation, SiteSettings],
   endpoints: [crmExportEndpoint, ...productUserEndpoints],

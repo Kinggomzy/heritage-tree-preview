@@ -275,7 +275,7 @@
   z-index: 20;
   inset: auto 0 0;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   padding: 6px 12px calc(6px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--line);
   background: var(--surface);
@@ -4514,7 +4514,272 @@ button.archive-action,
   }
 }
 
-.static-demo{max-width:1180px;margin:0 auto;padding:24px 20px 60px}
+/* ---------- full width ----------
+   Pages use the whole screen; only running sentences keep a comfortable measure. */
+.workspace {
+  width: calc(100% - clamp(1.5rem, 3vw, 3.5rem));
+  padding: clamp(1rem, 2vw, 2rem) 0;
+}
+.home > section {
+  width: calc(100% - clamp(1.5rem, 4vw, 4rem));
+}
+.plans-page,
+.faq-page,
+.archive-settings-stack,
+.archive-name-editor,
+.archive-pagination,
+.subscription-summary,
+.tree-workspace-links,
+.workspace form {
+  max-width: none;
+}
+.faq-page .faq-list {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr));
+  align-items: start;
+}
+.archive-editorial-content {
+  max-width: none;
+  columns: 34rem;
+  column-gap: 3rem;
+}
+/* Forms spread into columns instead of stretching each box across the screen. */
+.workspace .archive-settings-stack form,
+.workspace .archive-name-editor form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  align-items: end;
+  column-gap: 1.25rem;
+}
+
+/* ---------- shradh, marriages and timeline names ---------- */
+.shradh {
+  display: grid;
+  gap: 16px;
+}
+.shradh-dates,
+.shradh-food,
+.shradh-history,
+.shradh-contacts,
+.profile-marriages {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.shradh-dates {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+}
+.shradh-date {
+  display: grid;
+  gap: 4px;
+}
+.shradh-date strong {
+  font-family: var(--font-display-stack);
+  font-size: clamp(1.4rem, 2.4vw, 2rem);
+  font-weight: 400;
+}
+.shradh-date small,
+.shradh-date span {
+  color: var(--muted);
+}
+.shradh-date b {
+  color: var(--moss);
+}
+.shradh-food {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+}
+.shradh-checks {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.shradh-checks small {
+  margin-left: 6px;
+  color: var(--muted);
+}
+.shradh input[type='checkbox'] {
+  width: auto;
+}
+.shradh-wide {
+  grid-column: 1 / -1;
+}
+.shradh-history li,
+.profile-marriages li {
+  display: grid;
+  gap: 4px;
+  padding-block: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.shradh-contacts li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.timeline-people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 6px 0;
+}
+.timeline-people a {
+  display: grid;
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--moss);
+  text-decoration: none;
+}
+.timeline-people a:hover {
+  border-color: var(--moss);
+}
+.timeline-people small {
+  color: var(--muted);
+  font-size: 11px;
+}
+.rite {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 8px 20px;
+  margin: 8px 0 0;
+}
+.rite dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+.rite dd {
+  margin: 0;
+}
+
+/* ---------- table view ---------- */
+.family-table {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.family-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.family-table th,
+.family-table td {
+  padding: 10px 14px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+.family-table thead button {
+  all: unset;
+  cursor: pointer;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.family-table thead button:focus-visible {
+  outline: 2px solid var(--moss);
+  outline-offset: 2px;
+}
+.family-table tbody th a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 12rem;
+  color: inherit;
+}
+.family-table img,
+.family-table .monogram {
+  width: 40px;
+  height: 48px;
+  flex: none;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.family-table td:nth-child(3) {
+  text-transform: capitalize;
+}
+.kin-language {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.kin-language select {
+  width: auto;
+}
+
+/* ---------- photo date and privacy ---------- */
+.lightbox__details form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+  margin-top: 10px;
+}
+.lightbox__details label {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+}
+.lightbox__details input {
+  width: 7rem;
+}
+
+/* ---------- merging ---------- */
+.merge-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.merge-wide,
+.merge-check {
+  grid-column: 1 / -1;
+}
+.merge-check input {
+  width: auto;
+}
+.merge-code {
+  display: block;
+  font-size: 1.6rem;
+  letter-spacing: 0.08em;
+}
+.merge-matches {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.merge-matches li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.merge-matches select {
+  width: auto;
+  max-width: 100%;
+}
+
+.feedback-form {
+  display: grid;
+  gap: 14px;
+}
+
+.workspace__lede + .shradh-dates,
+.shradh-dates + .profile-card {
+  margin-top: 16px;
+}
+
+.workspace__lede + .merge-columns {
+  margin-top: 16px;
+}
+
+.static-demo{width:100%;padding:20px clamp(12px,2vw,32px) 60px}
 .static-demo__notice{font-size:13px;color:var(--muted)}
 .static-demo__notice a{color:var(--moss)}
 .static-demo nav[aria-label=Views] button[aria-pressed=false]{background:transparent;color:var(--foreground);border-color:var(--line);box-shadow:none}

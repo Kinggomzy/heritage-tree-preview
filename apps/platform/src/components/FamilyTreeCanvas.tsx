@@ -2,6 +2,7 @@
 
 import Image from 'next/image';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { LanguagePicker, useKinLanguage } from '@/components/KinLanguage';
 import { buildGraph, findRelatives, genderOf, personName } from '@/lib/kinship';
 import type { KinFamily, KinPerson } from '@/lib/kinship';
 import { CARD_HEIGHT, CARD_WIDTH, layoutTree } from '@/lib/tree-layout';
@@ -25,6 +26,7 @@ export function FamilyTreeCanvas({
   /** Picture address for each person who has one. */
   portraits?: Record<string, string>;
 }) {
+  const kin = useKinLanguage();
   const [up, setUp] = useState(3);
   const [down, setDown] = useState(2);
   // Until the reader picks a size, the tree is scaled to show as much of itself as is legible.
@@ -35,7 +37,7 @@ export function FamilyTreeCanvas({
   const graph = useMemo(() => buildGraph(people, families), [people, families]);
   const layout = useMemo(() => layoutTree(graph, focus, { up, down }), [graph, focus, up, down]);
   const titles = useMemo(
-    () => new Map(findRelatives(graph, focus).map((item) => [item.handle, item.title])),
+    () => new Map(findRelatives(graph, focus).map((item) => [item.handle, item])),
     [graph, focus],
   );
   const sorted = useMemo(
@@ -125,6 +127,7 @@ export function FamilyTreeCanvas({
           </button>
         </div>
       </div>
+      <LanguagePicker />
       <p className="archive-result-count" role="status">
         {layout.cards.length} people shown. Select a card to move the tree to that person; drag to
         look around.
@@ -205,7 +208,11 @@ export function FamilyTreeCanvas({
                         )}
                       </span>
                       <strong>{name}</strong>
-                      <small>{current ? 'Starting person' : (titles.get(card.handle) ?? '')}</small>
+                      <small>
+                        {current
+                          ? 'Starting person'
+                          : kin.of(titles.get(card.handle) ?? { title: '' })}
+                      </small>
                     </button>
                     {profileHref && (
                       <a href={profileHref(card.handle)} aria-label={`Open ${name}’s profile`}>

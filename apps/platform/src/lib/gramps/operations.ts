@@ -74,6 +74,18 @@ export class GenealogyOperations {
     );
   }
 
+  /** Adds many linked records in one transaction, each with a handle chosen by the caller. */
+  addObjects(access: TreeAccess, objects: Array<Record<string, unknown>>) {
+    assertTreeCapability(access.role, 'administer');
+    if (!objects.length) return Promise.resolve();
+    return this.broker.withTreeSession(access, (token) =>
+      grampsRequest<unknown>('/api/objects/', token, {
+        method: 'POST',
+        body: JSON.stringify(objects),
+      }),
+    );
+  }
+
   createFamily(access: TreeAccess, family: Record<string, unknown>) {
     assertTreeCapability(access.role, 'edit');
     return this.broker.withTreeSession(access, (token) =>

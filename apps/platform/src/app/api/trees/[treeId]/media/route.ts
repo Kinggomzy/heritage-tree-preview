@@ -1,6 +1,7 @@
 import { foreignOriginResponse, isForeignOrigin } from '@/lib/http/origin';
 import { NextResponse } from 'next/server';
 
+import { hiddenPhotos } from '@/lib/profile/photo-details';
 import { recordUpload } from '@/lib/profile/server';
 import { resolveTreeAccess } from '@/lib/auth/tree-access';
 import { SyncTokenGrampsBroker } from '@/lib/gramps/broker';
@@ -34,12 +35,17 @@ function failure(error: unknown) {
 export async function GET(_request: Request, context: RouteContext) {
   try {
     const access = await resolveTreeAccess((await context.params).treeId);
-    const media = await new GenealogyOperations(
-      new SyncTokenGrampsBroker(async () => access.syncToken),
-    ).listMedia(access);
+    const [media, hidden] = await Promise.all([
+      new GenealogyOperations(new SyncTokenGrampsBroker(async () => access.syncToken)).listMedia(
+        access,
+      ),
+      hiddenPhotos(access),
+    ]);
     return NextResponse.json(
       {
-        media: visibleRecords(access.role, media),
+        media: visibleRecords(access.role, media).filter(
+          (item) => !hidden.has(String(item.handle)),
+        ),
         canViewHistory: canViewPrivateRecords(access.role),
         capabilities: {
           upload: hasTreeCapability(access.role, 'media'),

@@ -2,6 +2,7 @@ import { resolveTreeAccess } from '@/lib/auth/tree-access';
 import { SyncTokenGrampsBroker } from '@/lib/gramps/broker';
 import { GenealogyOperations } from '@/lib/gramps/operations';
 import { canReadRecord } from '@/lib/gramps/privacy';
+import { canViewPhoto } from '@/lib/profile/photo-details';
 import { sanitizeFilename } from '@/lib/media/upload';
 
 const privateHeaders = {
@@ -20,7 +21,8 @@ export async function GET(
     const access = await resolveTreeAccess(treeId);
     const broker = new SyncTokenGrampsBroker(async () => access.syncToken);
     const media = await new GenealogyOperations(broker).getMedia(access, handle);
-    if (!canReadRecord(access.role, media)) return failure('This media item is unavailable.', 404);
+    if (!canReadRecord(access.role, media) || !(await canViewPhoto(access, handle)))
+      return failure('This media item is unavailable.', 404);
     const range = request.headers.get('range');
     if (range && (range.length > 100 || !/^bytes=(?:\d+-\d*|-\d+)$/.test(range)))
       return failure('Choose a single valid byte range.', 416);

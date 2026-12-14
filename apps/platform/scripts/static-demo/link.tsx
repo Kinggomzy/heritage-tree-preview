@@ -6,6 +6,7 @@ export function demoHref(href: string): string | null {
   const person = new URLSearchParams(query).get('person') ?? '';
   const profile = path.match(/\/people\/([^/]+)$/);
   if (profile) return `#/profile/${profile[1]}`;
+  if (path.endsWith('/list')) return `#/table/${person}`;
   if (path.endsWith('/chart')) return `#/tree/${person}`;
   if (path.endsWith('/relatives')) return `#/relatives/${person}`;
   return null;

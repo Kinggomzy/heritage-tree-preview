@@ -30,6 +30,13 @@ function crmCollection(slug: string, singular: string): CollectionConfig {
         defaultValue: 'new',
         options: statuses.map((value) => ({ label: value, value })),
       },
+      ...(slug === 'feedback'
+        ? [
+            { name: 'message', type: 'textarea' as const },
+            { name: 'rating', type: 'number' as const, min: 1, max: 5 },
+            { name: 'page', type: 'text' as const },
+          ]
+        : []),
       { name: 'source', type: 'text' },
       { name: 'tags', type: 'array', fields: [{ name: 'tag', type: 'text', required: true }] },
       { name: 'internalNotes', type: 'textarea' },

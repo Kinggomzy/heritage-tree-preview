@@ -52,14 +52,15 @@ export function parseProfile(body: unknown): { entries: Entry[]; privacy: Privac
     if (value.length > LIMITS.value) return null;
     const custom = raw.key === 'custom';
     if (!custom && !FIELD.has(raw.key)) return null;
+    const labelled = custom || Boolean(FIELD.get(raw.key)?.perMarriage);
     const label = typeof raw.label === 'string' ? raw.label.trim() : '';
-    if (custom && (!label || label.length > LIMITS.label)) return null;
+    if (labelled && (!label || label.length > LIMITS.label)) return null;
     if (raw.level !== undefined && !LEVELS.includes(raw.level as Level)) return null;
     if (!value) continue;
     entries.push({
       key: raw.key,
       value,
-      ...(custom ? { label } : {}),
+      ...(labelled ? { label } : {}),
       ...(raw.level ? { level: raw.level as Level } : {}),
     });
   }

@@ -23,11 +23,13 @@ export function listPeopleView(records: Array<Record<string, unknown>>, params: 
   const slice = paged ? matches.slice((current - 1) * size, current * size) : matches;
   const items =
     paged || params.get('view') === 'compact'
-      ? slice.map(({ handle, gender, primary_name, private: hidden }) => ({
+      ? slice.map(({ handle, gender, primary_name, private: hidden, born, died }) => ({
           handle,
           gender,
           primary_name,
           private: hidden,
+          born,
+          died,
         }))
       : slice;
   return paged ? { items, total: matches.length, page: current, pageCount } : { items };

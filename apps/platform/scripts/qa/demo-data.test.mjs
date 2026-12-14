@@ -49,7 +49,12 @@ test('every profile fills every field its religion offers', () => {
       const entries = profileEntries(member);
       const values = Object.fromEntries(entries.map((entry) => [entry.key, entry.value]));
       const missing = FIELDS.filter(
-        (field) => isOffered(field, values) && !values[field.key]?.trim(),
+        (field) =>
+          // Marriage details are kept per marriage, and unmarried people have no second gotra.
+          !field.perMarriage &&
+          field.key !== 'gotraMarried' &&
+          isOffered(field, values) &&
+          !values[field.key]?.trim(),
       );
       assert.deepEqual(
         missing.map((field) => field.key),

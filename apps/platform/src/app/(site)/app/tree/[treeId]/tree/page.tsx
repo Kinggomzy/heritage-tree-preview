@@ -8,6 +8,8 @@ const groups: ReadonlyArray<{ label: string; tools: readonly Tool[] }> = [
     label: 'Build the family',
     tools: [
       ['Family tree', 'chart', 'tree', 'See everyone as a tree'],
+      ['Table', 'list', 'doc', 'Everyone with key details'],
+      ['Shradh calendar', 'shradh', 'spark', 'Remembrance dates and reminders'],
       ['Relatives', 'relatives', 'users', 'Filter by side and kind'],
       ['Lineage directory', 'community', 'search', 'Gotra, community, hometown'],
       ['Relationships', 'relationships', 'swap', 'How two people connect'],
@@ -32,6 +34,7 @@ const groups: ReadonlyArray<{ label: string; tools: readonly Tool[] }> = [
       ['Members', 'members', 'mail', 'Invite and manage access'],
       ['Import & export', 'gedcom', 'upload', 'GEDCOM files'],
       ['Backups', 'backups', 'backup', 'Recovery points'],
+      ['Merge trees', 'merge', 'swap', 'Join branches with consent'],
       ['Duplicate review', 'duplicates', 'copy', 'Possible same person'],
       ['Change history', 'history', 'history', 'What changed and when'],
       ['Tree settings', 'settings', 'cog', 'Name and ownership'],

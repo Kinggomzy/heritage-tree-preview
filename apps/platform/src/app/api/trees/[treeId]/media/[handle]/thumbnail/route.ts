@@ -4,6 +4,7 @@ import { resolveTreeAccess } from '@/lib/auth/tree-access';
 import { SyncTokenGrampsBroker } from '@/lib/gramps/broker';
 import { GenealogyOperations } from '@/lib/gramps/operations';
 import { canReadRecord } from '@/lib/gramps/privacy';
+import { canViewPhoto } from '@/lib/profile/photo-details';
 
 type RouteContext = { params: Promise<{ treeId: string; handle: string }> };
 
@@ -14,7 +15,7 @@ export async function GET(request: Request, context: RouteContext) {
     const size = new URL(request.url).searchParams.get('size') === 'large' ? 768 : 320;
     const broker = new SyncTokenGrampsBroker(async () => access.syncToken);
     const media = await new GenealogyOperations(broker).getMedia(access, handle);
-    if (!canReadRecord(access.role, media))
+    if (!canReadRecord(access.role, media) || !(await canViewPhoto(access, handle)))
       return NextResponse.json({ error: 'This media item is private.' }, { status: 404 });
     const baseUrl = process.env.GRAMPS_API_URL;
     if (!baseUrl) throw new Error('GRAMPS_API_URL is not configured.');

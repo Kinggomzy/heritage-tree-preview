@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { resolveTreeAccess } from '@/lib/auth/tree-access';
 import { visibleRecords } from '@/lib/gramps/privacy';
 import { profileFailure } from '@/lib/profile/failure';
+import { hiddenPhotos } from '@/lib/profile/photo-details';
 import { treeContext } from '@/lib/profile/server';
 import { canSee, sectionLevel } from '@/lib/profile/visibility';
 
@@ -11,9 +12,13 @@ export async function GET(_request: Request, context: { params: Promise<{ treeId
   try {
     const access = await resolveTreeAccess((await context.params).treeId);
     const tree = await treeContext(access);
+    const hidden = await hiddenPhotos(access);
     const images = new Set(
       visibleRecords(access.role, await tree.operations.listMedia(access))
-        .filter((item) => String(item.mime ?? '').startsWith('image/'))
+        .filter(
+          (item) =>
+            String(item.mime ?? '').startsWith('image/') && !hidden.has(String(item.handle)),
+        )
         .map((item) => String(item.handle)),
     );
     const privacy = new Map(tree.rows.map((row) => [row.personHandle, row.privacy]));

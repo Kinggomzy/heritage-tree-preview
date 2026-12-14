@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { LanguagePicker, useKinLanguage } from '@/components/KinLanguage';
 import { Pagination, paginate } from '@/components/Pagination';
 import {
   NO_FILTERS,
@@ -58,6 +59,7 @@ export function RelativeFinder({
 }) {
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [page, setPage] = useState(1);
+  const kin = useKinLanguage();
   const graph = useMemo(() => buildGraph(people, families), [people, families]);
   const relatives = useMemo(() => findRelatives(graph, focus), [graph, focus]);
   const sorted = useMemo(
@@ -115,6 +117,7 @@ export function RelativeFinder({
           {matches.length} {matches.length === 1 ? 'relative' : 'relatives'}
           {active ? ' match these filters' : ' found'}
         </p>
+        <LanguagePicker />
         {active && (
           <button
             type="button"
@@ -137,7 +140,7 @@ export function RelativeFinder({
               <span className="monogram" aria-hidden="true">
                 {relative.name.charAt(0)}
               </span>
-              <strong>{relative.title}</strong>
+              <strong>{kin.of(relative)}</strong>
               {profileHref ? (
                 <a href={profileHref(relative.handle)}>{relative.name}</a>
               ) : (

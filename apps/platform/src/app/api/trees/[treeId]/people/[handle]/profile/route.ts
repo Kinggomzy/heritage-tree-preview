@@ -5,12 +5,25 @@ import config from '../../../../../../../../payload.config';
 
 import { auth } from '@/lib/auth/server';
 import { resolveTreeAccess } from '@/lib/auth/tree-access';
-import { dateLabel, type GenealogyDate } from '@/lib/gramps/dates';
+import { hasTreeCapability } from '@/lib/auth/capabilities';
+import { dateLabel } from '@/lib/gramps/dates';
 import { canReadRecord, visibleRecords } from '@/lib/gramps/privacy';
+import { shradhInfo, todayInIndia } from '@/lib/hindu/shradh';
 import { findRelatives, genderOf, personName } from '@/lib/kinship';
 import { profileFailure } from '@/lib/profile/failure';
+import { hiddenPhotos, photoDetails } from '@/lib/profile/photo-details';
 import { likesFor, saveProfile, treeContext, uploadsBy } from '@/lib/profile/server';
+import {
+  familyTimeline,
+  marriagesOf,
+  recordItem,
+  sortKey,
+  type NativeFamily,
+} from '@/lib/profile/timeline';
 import { canSee, parseProfile, sectionLevel, visibleEntries } from '@/lib/profile/visibility';
+import { favourites } from '@/lib/shradh/message';
+import { eventType, livingRelatives, remembered, type NativeEvent } from '@/lib/shradh/people';
+import { choiceOf, shradhRecords, shradhSettings } from '@/lib/shradh/server';
 
 type RouteContext = { params: Promise<{ treeId: string; handle: string }> };
 type Native = Record<string, unknown> & { handle: string };
@@ -66,37 +79,88 @@ export async function GET(_request: Request, context: RouteContext) {
       tree.operations.listPlaces(access),
       tree.operations.listMedia(access),
     ]);
-    const visibleEvents = visibleRecords(access.role, events) as Native[];
+    const byEvent = new Map(
+      (visibleRecords(access.role, events) as unknown as NativeEvent[]).map((event) => [
+        event.handle,
+        event,
+      ]),
+    );
     const placeNames = new Map(
       (visibleRecords(access.role, places) as Native[]).map((place) => [
         place.handle,
         text((place.name as { value?: string } | undefined)?.value ?? place.title),
       ]),
     );
-    const refs = ((person.event_ref_list ?? []) as Array<{ ref?: string }>).map((item) => item.ref);
-    const timeline = refs.flatMap((ref) => {
-      const event = visibleEvents.find((item) => item.handle === ref);
-      if (!event) return [];
-      const date = event.date as (GenealogyDate & { sortval?: number; year?: number }) | undefined;
+    const context_ = {
+      graph: tree.graph,
+      families: tree.families as NativeFamily[],
+      events: byEvent,
+      places: placeNames,
+    };
+    const own = ((person.event_ref_list ?? []) as Array<{ ref?: string }>).flatMap((ref) => {
+      const event = byEvent.get(ref.ref ?? '');
+      // Marriages are listed from the family, with the partner named.
+      if (!event || eventType(event) === 'Marriage') return [];
       return [
         {
           handle: event.handle,
-          type: text(event.type) || 'Event',
-          date: date ? dateLabel(date) : '',
-          sort: date?.sortval ?? 0,
-          place: placeNames.get(String(event.place ?? '')) ?? '',
+          type: eventType(event),
+          date: event.date ? dateLabel(event.date) : '',
+          sort: sortKey(event),
+          place: placeNames.get(event.place ?? '') ?? '',
           description: text(event.description),
         },
       ];
     });
+    const [records, [setting]] = await Promise.all([
+      shradhRecords(access.productTreeId, handle),
+      shradhSettings(access.productTreeId, handle),
+    ]);
+    const timeline = [
+      ...own,
+      ...(show('family') ? familyTimeline(context_, handle) : []),
+      ...records.map((record) => recordItem(record, tree.graph)),
+    ].sort((a, b) => a.sort - b.sort);
+    const entries = visibleEntries(row?.entries ?? [], privacy, viewer);
+    const death = remembered(
+      person as never,
+      byEvent,
+      row?.entries ?? [],
+      Boolean(choiceOf(setting)),
+    );
+    const relations = findRelatives(tree.graph, handle);
+    const closeFamily = relations.some(
+      (relative) => relative.handle === tree.viewerPerson && relative.distance <= 3,
+    );
+    const isEditor = hasTreeCapability(access.role, 'edit');
+    const shradh =
+      death && show('events')
+        ? {
+            ...shradhInfo(death, todayInIndia(), choiceOf(setting)),
+            favourites: favourites(entries),
+            contacts: isEditor ? (setting?.contacts ?? []) : undefined,
+            remindersOff: Boolean(setting?.remindersOff),
+            family: livingRelatives(tree.graph, handle, byEvent)
+              .slice(0, 12)
+              .map(({ handle: other, name, title }) => ({ handle: other, name, relation: title })),
+            canRecord: isEditor || closeFamily,
+            canManage: isEditor,
+          }
+        : null;
 
     const attached = new Set(
       ((person.media_list ?? []) as Array<{ ref?: string }>).map((item) => item.ref),
     );
     const uploaded = new Set(row?.userId ? await uploadsBy(access.productTreeId, row.userId) : []);
+    const [details, hidden, mine] = await Promise.all([
+      photoDetails(access.productTreeId),
+      hiddenPhotos(access),
+      uploadsBy(access.productTreeId, access.userId),
+    ]);
     const pictures = (visibleRecords(access.role, media) as Native[]).filter(
       (item) =>
         String(item.mime ?? '').startsWith('image/') &&
+        !hidden.has(item.handle) &&
         (attached.has(item.handle) || uploaded.has(item.handle)),
     );
     const likes = await likesFor(
@@ -104,6 +168,18 @@ export async function GET(_request: Request, context: RouteContext) {
       pictures.map((item) => item.handle),
       access.userId,
     );
+
+    const photoInfo = (mediaHandle: string) => {
+      const detail = details.find((item) => item.mediaHandle === mediaHandle);
+      const manage = detail ? detail.ownerId === access.userId : mine.includes(mediaHandle);
+      return {
+        year: detail?.year ?? null,
+        month: detail?.month ?? null,
+        day: detail?.day ?? null,
+        audience: detail?.audience ?? 'tree',
+        canManage: manage || isEditor,
+      };
+    };
 
     return NextResponse.json(
       {
@@ -113,17 +189,18 @@ export async function GET(_request: Request, context: RouteContext) {
           gender: genderOf(person as never),
           private: person.private === true,
         },
-        entries: visibleEntries(row?.entries ?? [], privacy, viewer),
-        events: show('events') ? timeline.sort((a, b) => a.sort - b.sort) : null,
-        relatives: show('family')
-          ? findRelatives(tree.graph, handle).filter((item) => item.distance <= 2)
-          : null,
+        entries,
+        events: show('events') ? timeline : null,
+        marriages: show('family') ? marriagesOf(context_, handle, entries) : null,
+        shradh,
+        relatives: show('family') ? relations.filter((item) => item.distance <= 2) : null,
         photos: show('photos')
           ? pictures.map((item) => ({
               handle: item.handle,
               title: text(item.desc),
               ofPerson: attached.has(item.handle),
               byPerson: uploaded.has(item.handle),
+              ...photoInfo(item.handle),
               ...likes(item.handle),
             }))
           : null,

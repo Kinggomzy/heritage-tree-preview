@@ -5,13 +5,16 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { Pagination, paginate } from '@/components/Pagination';
 import { ProfileEditor } from '@/components/ProfileEditor';
-import { PhotoViewer } from '@/components/PhotoViewer';
+import { AUDIENCES, PhotoViewer, takenOn, type PhotoTaken } from '@/components/PhotoViewer';
+import { RiteDetails, ShradhPanel, type ShradhData } from '@/components/ShradhPanel';
+import { LanguagePicker, useKinLanguage } from '@/components/KinLanguage';
 import { Icon } from '@/components/icons';
 import type { Relative } from '@/lib/kinship';
 import { FIELD, SECTIONS } from '@/lib/profile/catalogue';
+import type { Marriage, TimelineItem } from '@/lib/profile/timeline';
 import { entrySection, type Entry, type Privacy } from '@/lib/profile/visibility';
 
-type Photo = {
+type Photo = PhotoTaken & {
   handle: string;
   title: string;
   ofPerson: boolean;
@@ -22,13 +25,9 @@ type Photo = {
 type Data = {
   person: { name: string; gender: string; private: boolean };
   entries: Entry[];
-  events: Array<{
-    handle: string;
-    type: string;
-    date: string;
-    place: string;
-    description: string;
-  }> | null;
+  events: TimelineItem[] | null;
+  marriages: Marriage[] | null;
+  shradh: ShradhData | null;
   relatives: Relative[] | null;
   photos: Photo[] | null;
   privacy?: Privacy;
@@ -42,7 +41,10 @@ type Data = {
   link?: { userId: string | null; members: Array<{ userId: string; name: string }> };
 };
 
-const TABS = ['About', 'Timeline', 'Family', 'Photos'] as const;
+const TABS = ['About', 'Timeline', 'Shradh', 'Family', 'Photos'] as const;
+/** Links in reminders open the profile on a chosen section. */
+const tabFromAddress = () =>
+  TABS.find((name) => `#${name.toLowerCase()}` === globalThis.location?.hash) ?? 'About';
 const HIDDEN = 'This part of the profile is not shared with you.';
 /** Facts shown in the short introduction beside the details. */
 const INTRO = [
@@ -51,8 +53,10 @@ const INTRO = [
   ['hometown', 'home'],
   ['currentCity', 'pin'],
   ['religion', 'spark'],
+  ['gotraMarried', 'spark'],
   ['community', 'users'],
   ['motherTongue', 'quote'],
+  ['fatherTongue', 'quote'],
 ] as const;
 /** A steady jewel tone per person for the cover. */
 const hueOf = (handle: string) =>
@@ -73,12 +77,14 @@ const json = (method: string, body: unknown): RequestInit => ({
 export function PersonProfile({ treeId, handle }: { treeId: string; handle: string }) {
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState('');
-  const [tab, setTab] = useState<(typeof TABS)[number]>('About');
+  const [tab, setTab] = useState<(typeof TABS)[number]>(tabFromAddress);
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [page, setPage] = useState(1);
   const [version, setVersion] = useState(0);
   const [viewing, setViewing] = useState<number | null>(null);
+  const kin = useKinLanguage();
+  const [audience, setAudience] = useState('tree');
   const base = `/app/tree/${encodeURIComponent(treeId)}`;
   const api = `/api/trees/${encodeURIComponent(treeId)}`;
   const own = `${api}/people/${encodeURIComponent(handle)}/profile`;
@@ -147,6 +153,9 @@ export function PersonProfile({ treeId, handle }: { treeId: string; handle: stri
       const result = await send(`${api}/media`, { method: 'POST', body: form });
       const created = Array.isArray(result.media) ? result.media[0] : result.media;
       if (!created?.handle) throw new Error('The photo was uploaded but could not be attached.');
+      // Privacy is set before the photo appears on any profile.
+      if (audience !== 'tree')
+        await send(media(created.handle, 'details'), json('PUT', { audience }));
       await send(
         media(created.handle, 'attachments'),
         json('POST', { type: 'person', recordHandle: handle }),
@@ -243,7 +252,7 @@ export function PersonProfile({ treeId, handle }: { treeId: string; handle: stri
       </header>
 
       <div className="profile-bar" role="group" aria-label="Profile sections">
-        {TABS.map((name) => (
+        {TABS.filter((name) => name !== 'Shradh' || data.shradh).map((name) => (
           <button key={name} type="button" aria-pressed={tab === name} onClick={() => open(name)}>
             {name}
           </button>
@@ -256,6 +265,7 @@ export function PersonProfile({ treeId, handle }: { treeId: string; handle: stri
           entries={data.entries}
           privacy={data.privacy ?? {}}
           claimed={viewer.claimed}
+          marriages={data.marriages ?? []}
           onCancel={() => setEditing(false)}
           onSave={async (entries, privacy) => {
             await send(own, json('PUT', { entries, privacy }));
@@ -330,7 +340,7 @@ export function PersonProfile({ treeId, handle }: { treeId: string; handle: stri
                           {relative.name.charAt(0)}
                         </span>
                         {relative.name}
-                        <small>{relative.title}</small>
+                        <small>{kin.of(relative)}</small>
                       </Link>
                     </li>
                   ))}
@@ -345,9 +355,31 @@ export function PersonProfile({ treeId, handle }: { treeId: string; handle: stri
                 {viewer.canEdit && ' Use Edit profile to add family details.'}
               </p>
             )}
+            {data.marriages && data.marriages.length > 0 && (
+              <section className="profile-card">
+                <h2>{data.marriages.length > 1 ? 'Marriages' : 'Marriage'}</h2>
+                <ol className="profile-marriages">
+                  {data.marriages.map((marriage, index) => (
+                    <li key={marriage.partner.handle}>
+                      <Link href={personLink(marriage.partner.handle)}>
+                        {marriage.partner.name}
+                      </Link>
+                      {data.marriages!.length > 1 && index === 0 && (
+                        <span className="profile-badge">Most recent</span>
+                      )}
+                      <span>{[marriage.date, marriage.place].filter(Boolean).join(', ')}</span>
+                      {marriage.gotra && <span>Gotra after this marriage: {marriage.gotra}</span>}
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            )}
             {SECTIONS.map((section) => {
               const entries = data.entries.filter(
-                (entry) => entrySection(entry) === section.key && entry.key !== 'bio',
+                (entry) =>
+                  entrySection(entry) === section.key &&
+                  entry.key !== 'bio' &&
+                  !FIELD.get(entry.key)?.perMarriage,
               );
               if (!entries.length) return null;
               return (
@@ -379,11 +411,32 @@ export function PersonProfile({ treeId, handle }: { treeId: string; handle: stri
               <li className="profile-card" key={event.handle}>
                 <strong>{event.type}</strong>
                 <span>{[event.date, event.place].filter(Boolean).join(', ')}</span>
+                {event.people?.length ? (
+                  <p className="timeline-people">
+                    {event.people.map((member) => (
+                      <Link href={personLink(member.handle)} key={member.handle}>
+                        {member.name}
+                        {member.relation && <small>{kin.of(member)}</small>}
+                      </Link>
+                    ))}
+                  </p>
+                ) : null}
                 {event.description && <p>{event.description}</p>}
+                <RiteDetails item={event} />
               </li>
             ))}
           </ol>
         ))}
+
+      {tab === 'Shradh' && data.shradh && (
+        <ShradhPanel
+          data={data.shradh}
+          records={(data.events ?? []).filter((item) => item.record)}
+          api={`${api}/people/${encodeURIComponent(handle)}/shradh`}
+          personLink={personLink}
+          onChange={() => setVersion((current) => current + 1)}
+        />
+      )}
 
       {tab === 'Family' &&
         (!data.relatives ? (
@@ -391,17 +444,20 @@ export function PersonProfile({ treeId, handle }: { treeId: string; handle: stri
         ) : !data.relatives.length ? (
           <p className="profile-card">No family connections are recorded.</p>
         ) : (
-          <ul className="kin-grid">
-            {data.relatives.map((relative) => (
-              <li key={relative.handle} className={`kin-card kin-card--${relative.gender}`}>
-                <strong>{relative.title}</strong>
-                <Link href={`${base}/people/${encodeURIComponent(relative.handle)}`}>
-                  {relative.name}
-                </Link>
-                <small>{relative.path}</small>
-              </li>
-            ))}
-          </ul>
+          <>
+            <LanguagePicker />
+            <ul className="kin-grid">
+              {data.relatives.map((relative) => (
+                <li key={relative.handle} className={`kin-card kin-card--${relative.gender}`}>
+                  <strong>{kin.of(relative)}</strong>
+                  <Link href={`${base}/people/${encodeURIComponent(relative.handle)}`}>
+                    {relative.name}
+                  </Link>
+                  <small>{relative.path}</small>
+                </li>
+              ))}
+            </ul>
+          </>
         ))}
 
       {tab === 'Photos' &&
@@ -409,6 +465,18 @@ export function PersonProfile({ treeId, handle }: { treeId: string; handle: stri
           <p className="profile-card">{HIDDEN}</p>
         ) : (
           <>
+            {viewer.canAddPhoto && (
+              <label className="kin-language">
+                Who can see new photos
+                <select value={audience} onChange={(event) => setAudience(event.target.value)}>
+                  {AUDIENCES.map(([value, label]) => (
+                    <option value={value} key={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             {viewer.canAddPhoto && (
               <label className="archive-action profile-upload">
                 <Icon name="upload" size={18} /> Add a photo
@@ -453,6 +521,7 @@ export function PersonProfile({ treeId, handle }: { treeId: string; handle: stri
                           />
                         </button>
                         {photo.title && <span>{photo.title}</span>}
+                        {takenOn(photo) && <small>Taken {takenOn(photo)}</small>}
                         <button
                           type="button"
                           className="profile-like"
@@ -524,6 +593,9 @@ export function PersonProfile({ treeId, handle }: { treeId: string; handle: stri
           busy={busy}
           onIndex={setViewing}
           onLike={(item) => void act(() => send(media(item, 'like'), { method: 'POST' }))}
+          onDetails={(item, details) =>
+            void act(() => send(media(item, 'details'), json('PUT', details)))
+          }
           onClose={() => setViewing(null)}
         />
       )}

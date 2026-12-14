@@ -41,7 +41,7 @@ writeFileSync(
   `*,*::before,*::after{box-sizing:border-box}body{margin:0}
 :root{--font-display:'Marcellus';--font-body:'Figtree'}
 ${css}
-.static-demo{max-width:1180px;margin:0 auto;padding:24px 20px 60px}
+.static-demo{width:100%;padding:20px clamp(12px,2vw,32px) 60px}
 .static-demo__notice{font-size:13px;color:var(--muted)}
 .static-demo__notice a{color:var(--moss)}\n.static-demo nav[aria-label=Views] button[aria-pressed=false]{background:transparent;color:var(--foreground);border-color:var(--line);box-shadow:none}
 .static-demo__family{max-width:620px;margin:12px 0}\n.static-demo .profile-bar{top:8px}

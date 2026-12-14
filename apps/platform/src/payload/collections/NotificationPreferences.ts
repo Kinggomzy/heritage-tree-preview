@@ -19,5 +19,7 @@ export const NotificationPreferences: CollectionConfig = {
     { name: 'productUpdates', type: 'checkbox', defaultValue: true },
     { name: 'subscriptionUpdates', type: 'checkbox', defaultValue: true },
     { name: 'importCompletion', type: 'checkbox', defaultValue: true },
+    { name: 'shradhReminders', type: 'checkbox', defaultValue: true },
+    { name: 'whatsappNumber', type: 'text' },
   ],
 };

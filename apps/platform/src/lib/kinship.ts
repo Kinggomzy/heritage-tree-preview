@@ -7,12 +7,18 @@ export type KinPerson = {
   handle: string;
   gender?: number; // Gramps: 0 female, 1 male, 2 unknown, 3 other
   primary_name?: { first_name?: string; surname_list?: Array<{ surname?: string }> };
+  /** Birth date as YYYYMMDD, where known; tells older from younger. */
+  born?: number;
+  /** Set for people who have died; 0 when the date is not recorded. */
+  died?: number;
 };
 
 export type KinFamily = {
   father_handle?: string;
   mother_handle?: string;
   child_ref_list?: Array<{ ref?: string }>;
+  /** Marriage date as YYYYMMDD, where known. */
+  married?: number;
 };
 
 export type Side = 'paternal' | 'maternal' | 'both' | 'own';
@@ -46,6 +52,8 @@ export type Relative = {
   title: string;
   /** Plain-words route from the starting person, for example "Mother's brother". */
   path: string;
+  /** The route as kinship steps: F M B Z S D H W, with + or - for older and younger. */
+  steps: string[];
   byMarriage: boolean;
   distance: number;
 };
@@ -109,6 +117,15 @@ export function buildGraph(people: KinPerson[], families: KinFamily[]): KinGraph
       }
     }
   }
+  // With several marriages, the most recent comes first.
+  const married = (one: string, other: string) =>
+    families.find(
+      (family) =>
+        (family.father_handle === one && family.mother_handle === other) ||
+        (family.father_handle === other && family.mother_handle === one),
+    )?.married ?? 0;
+  for (const [handle, partners] of graph.partners)
+    if (partners.length > 1) partners.sort((a, b) => married(handle, b) - married(handle, a));
   return graph;
 }
 
@@ -250,6 +267,29 @@ function pathWords(graph: KinGraph, blood: Blood): string {
   return capital(words.join('’s '));
 }
 
+/** "+" when the first person is older than the second, "-" when younger, "" if unknown. */
+function age(graph: KinGraph, one: string, other: string) {
+  const [a, b] = [graph.people.get(one)?.born, graph.people.get(other)?.born];
+  return !a || !b || a === b ? '' : a < b ? '+' : '-';
+}
+
+function pathSteps(graph: KinGraph, blood: Blood): string[] {
+  const { chain, turn, up, down } = blood;
+  const letter = (handle: string, female: string, male: string) =>
+    genderOf(graph.people.get(handle)) === 'female' ? female : male;
+  const sibling = up > 0 && down > 0;
+  const steps: string[] = [];
+  for (let step = 1; step <= (sibling ? turn - 1 : turn); step++)
+    steps.push(letter(chain[step]!, 'M', 'F'));
+  if (sibling) {
+    const other = chain[turn + 1]!;
+    steps.push(letter(other, 'Z', 'B') + age(graph, other, chain[turn - 1]!));
+  }
+  for (let step = turn + (sibling ? 2 : 1); step < chain.length; step++)
+    steps.push(letter(chain[step]!, 'D', 'S'));
+  return steps;
+}
+
 const PREFIXED: Group[] = [
   'Grandparents',
   'Great-grandparents and earlier',
@@ -299,6 +339,7 @@ export function findRelatives(graph: KinGraph, focus: string): Relative[] {
       term,
       title: prefixed ? `${capital(side)} ${term.charAt(0).toLowerCase()}${term.slice(1)}` : term,
       path: pathWords(graph, item),
+      steps: pathSteps(graph, item),
       byMarriage: false,
       distance: item.up + item.down,
     });
@@ -310,6 +351,7 @@ export function findRelatives(graph: KinGraph, focus: string): Relative[] {
     side: Side,
     generation: number,
     path: string,
+    steps: string[],
     distance: number,
     group: Group = 'In-laws and step-family',
   ) => {
@@ -328,12 +370,14 @@ export function findRelatives(graph: KinGraph, focus: string): Relative[] {
           ? `${capital(side)} ${term.charAt(0).toLowerCase()}${term.slice(1)}`
           : term,
       path,
+      steps,
       byMarriage: true,
       distance,
     });
   };
   const gender = (handle: string) => genderOf(graph.people.get(handle));
   const partners = graph.partners.get(focus) ?? [];
+  const spouse = (handle: string) => (gender(handle) === 'female' ? 'W' : 'H');
   for (const partner of partners)
     marriage(
       partner,
@@ -341,6 +385,7 @@ export function findRelatives(graph: KinGraph, focus: string): Relative[] {
       'own',
       0,
       'Partner',
+      [spouse(partner)],
       1,
       'Partners',
     );
@@ -364,6 +409,7 @@ export function findRelatives(graph: KinGraph, focus: string): Relative[] {
         relative.side,
         relative.generation,
         `${relative.path}’s partner`,
+        [...relative.steps, spouse(partner)],
         relative.distance + 1,
       );
     }
@@ -375,11 +421,13 @@ export function findRelatives(graph: KinGraph, focus: string): Relative[] {
       const term =
         item.up === 1 && item.down === 0
           ? pick(g, 'Mother-in-law', 'Father-in-law', 'Parent-in-law')
-          : item.up === 1 && item.down === 1
-            ? pick(g, 'Sister-in-law', 'Brother-in-law', 'Sibling-in-law')
-            : item.up === 0 && item.down === 1
-              ? pick(g, 'Stepdaughter', 'Stepson', 'Stepchild')
-              : null;
+          : item.up === 2 && item.down === 0
+            ? pick(g, 'Grandmother-in-law', 'Grandfather-in-law', 'Grandparent-in-law')
+            : item.up === 1 && item.down === 1
+              ? pick(g, 'Sister-in-law', 'Brother-in-law', 'Sibling-in-law')
+              : item.up === 0 && item.down === 1
+                ? pick(g, 'Stepdaughter', 'Stepson', 'Stepchild')
+                : null;
       if (term)
         marriage(
           item.handle,
@@ -387,6 +435,7 @@ export function findRelatives(graph: KinGraph, focus: string): Relative[] {
           'own',
           item.up - item.down,
           `Partner’s ${pathWords(graph, item).toLowerCase()}`,
+          [spouse(partner), ...pathSteps(graph, item)],
           item.up + item.down + 1,
         );
     }
