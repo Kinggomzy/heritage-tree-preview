@@ -3,6 +3,8 @@ import { getPayload } from 'payload';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import Image from 'next/image';
+import { PublicTreeShowcase } from '@/components/PublicTreeShowcase';
+import { homeShowcase } from '@/lib/public-trees/load';
 import { Constellation } from '@/components/Constellation';
 import { Icon, type IconName } from '@/components/icons';
 import { Band, Checks, CtaBand, Points } from '@/components/Marketing';
@@ -109,7 +111,7 @@ const faqs: Array<[string, string]> = [
 ];
 
 export default async function Home() {
-  const page = await getHomePage();
+  const [page, showcase] = await Promise.all([getHomePage(), homeShowcase()]);
   const title = page?.heroHeading || page?.title || 'Build your family story together';
   const lead =
     page?.heroBody && page.heroBody.length <= 160
@@ -206,6 +208,8 @@ export default async function Home() {
           </article>
         ))}
       </section>
+
+      <PublicTreeShowcase featured={showcase.featured} biggest={showcase.biggest} />
 
       <section className="mk-split mk-split--flip">
         <div className="mk-split__copy">

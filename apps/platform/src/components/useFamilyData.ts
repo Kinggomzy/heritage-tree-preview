@@ -5,7 +5,11 @@ import { buildGraph } from '@/lib/kinship';
 import type { KinFamily, KinPerson } from '@/lib/kinship';
 
 /** A person with parents and children makes the most informative first view. */
-export function bestStart(people: KinPerson[], families: KinFamily[]): string {
+export function bestStart(
+  people: KinPerson[],
+  families: KinFamily[],
+  eligible: (person: KinPerson) => boolean = () => true,
+): string {
   const graph = buildGraph(people, families);
   const score = (handle: string) => {
     const parents = graph.parents.get(handle) ?? [];
@@ -17,9 +21,11 @@ export function bestStart(people: KinPerson[], families: KinFamily[]): string {
       (graph.partners.get(handle)?.length ? 1 : 0)
     );
   };
-  return people.reduce(
+  const pool = people.filter(eligible);
+  const choices = pool.length ? pool : people;
+  return choices.reduce(
     (best, person) => (score(person.handle) > score(best) ? person.handle : best),
-    people[0]?.handle ?? '',
+    choices[0]?.handle ?? '',
   );
 }
 

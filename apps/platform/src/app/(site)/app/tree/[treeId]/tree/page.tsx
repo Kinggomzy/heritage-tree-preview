@@ -37,6 +37,7 @@ const groups: ReadonlyArray<{ label: string; tools: readonly Tool[] }> = [
       ['Merge trees', 'merge', 'swap', 'Join branches with consent'],
       ['Duplicate review', 'duplicates', 'copy', 'Possible same person'],
       ['Change history', 'history', 'history', 'What changed and when'],
+      ['Public listing', 'public', 'users', 'Show your tree on the site'],
       ['Tree settings', 'settings', 'cog', 'Name and ownership'],
     ],
   },

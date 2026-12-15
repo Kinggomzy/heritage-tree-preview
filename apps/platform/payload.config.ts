@@ -21,7 +21,7 @@ import { NotificationPreferences } from './src/payload/collections/NotificationP
 import { ProductAccess } from './src/payload/collections/ProductAccess';
 import { RevisionOperations } from './src/payload/collections/RevisionOperations';
 import { MergeOperations } from './src/payload/collections/MergeOperations';
-import { MediaUploads, PersonProfiles, PhotoLikes } from './src/payload/collections/Profiles';
+import { MediaUploads, PersonProfiles, PersonPublicity, PhotoLikes } from './src/payload/collections/Profiles';
 import {
   MergeRequests,
   PhotoDetails,
@@ -109,6 +109,7 @@ export default buildConfig({
     RevisionOperations,
     MergeOperations,
     PersonProfiles,
+    PersonPublicity,
     PhotoLikes,
     MediaUploads,
     ShradhRecords,

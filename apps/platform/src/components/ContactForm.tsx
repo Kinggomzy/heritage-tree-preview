@@ -1,9 +1,11 @@
 'use client';
+import { useSearchParams } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { validateContact, type ContactErrors, type ContactValues } from '@/lib/contact/validation';
 
 export function ContactForm() {
   const ref = useRef<HTMLFormElement>(null);
+  const about = useSearchParams().get('about')?.slice(0, 150) ?? '';
   const [errors, setErrors] = useState<ContactErrors>({});
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
@@ -108,6 +110,7 @@ export function ContactForm() {
                   <input
                     id={`contact-${field}`}
                     name={field}
+                    defaultValue={field === 'subject' ? about : undefined}
                     type={field === 'email' ? 'email' : 'text'}
                     autoComplete={field === 'name' ? 'name' : field === 'email' ? 'email' : 'off'}
                     maxLength={field === 'name' ? 120 : field === 'email' ? 254 : 180}

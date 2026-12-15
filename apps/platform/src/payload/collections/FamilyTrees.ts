@@ -38,6 +38,20 @@ export const FamilyTrees: CollectionConfig = {
       defaultValue: 'active',
     },
     {
+      name: 'publicListing',
+      type: 'group',
+      admin: {
+        description:
+          'Owners switch listing on. Featuring is chosen by the platform team and needs a listed tree.',
+      },
+      fields: [
+        { name: 'listed', type: 'checkbox', defaultValue: false },
+        { name: 'tagline', type: 'text', maxLength: 140 },
+        { name: 'featured', type: 'checkbox', defaultValue: false },
+        { name: 'featuredOrder', type: 'number', min: 0 },
+      ],
+    },
+    {
       name: 'limitOverrides',
       type: 'group',
       fields: [

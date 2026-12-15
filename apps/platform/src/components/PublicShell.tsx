@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import Image from 'next/image';
 import type { SitePresentation } from '@/lib/cms/site';
-import { BrandMark } from '@/components/icons';
+import { BrandMark, Icon } from '@/components/icons';
 
 const primaryLinks = [
   ['Features', '/features'],
@@ -58,6 +58,34 @@ export function PublicShell({
         {children}
       </>
     );
+
+  const legal = (
+    presentation.legalLinks?.length
+      ? presentation.legalLinks.map((item) => ({ label: item.label, href: item.href }))
+      : legalLinks.map(([label, href]) => ({ label, href }))
+  ).concat([{ label: 'Privacy and ownership', href: '/security' }]);
+  const sections: Array<{ heading: string; links: Array<{ label: string; href: string }> }> =
+    presentation.footerColumns?.length
+      ? presentation.footerColumns
+      : [
+          {
+            heading: 'Product',
+            links: [
+              { label: 'Features', href: '/features' },
+              { label: 'Pricing', href: '/pricing' },
+              { label: 'FAQ', href: '/faq' },
+              { label: 'Blog', href: '/blog' },
+            ],
+          },
+          {
+            heading: 'Company',
+            links: [
+              { label: 'About', href: '/about' },
+              { label: 'Contact', href: '/contact' },
+            ],
+          },
+        ];
+  const footerColumns = [...sections, { heading: 'Legal', links: legal }];
 
   return (
     <div className="public-shell">
@@ -112,35 +140,52 @@ export function PublicShell({
       <div className="public-shell__content" id="page-content" tabIndex={-1}>
         {children}
       </div>
-      <footer className="public-shell__footer">
-        <p>
-          <strong>
-            <BrandMark size={22} /> {presentation.name}
-          </strong>
-          {presentation.copyright && <small>{presentation.copyright}</small>}
-        </p>
-        {presentation.footerColumns?.map((column, index) => (
-          <nav key={`${column.heading}-${index}`} aria-label={column.heading}>
-            <strong>{column.heading}</strong>
-            {column.links.map((link, index) => (
-              <Link key={`${link.href}-${index}`} href={link.href}>
-                {link.label}
-              </Link>
-            ))}
-          </nav>
-        ))}
-        <nav aria-label="Legal navigation">
-          {(presentation.legalLinks
-            ? presentation.legalLinks.map((item) => [item.label, item.href])
-            : legalLinks
-          ).map(([label, href]) => (
-            <Link key={href} href={href}>
-              {label}
+      <footer className="site-footer">
+        <div className="site-footer__glow" aria-hidden="true" />
+        <div className="site-footer__main">
+          <div className="site-footer__brand">
+            <Link className="site-footer__name" href="/" aria-label={`${presentation.name} home`}>
+              <BrandMark size={34} />
+              <span>{presentation.name}</span>
             </Link>
-          ))}
-          <Link href="/security">Privacy and ownership</Link>
-          <Link href="/contact">Contact</Link>
-        </nav>
+            <p>
+              A private home for your family’s history: people, photographs, stories and the
+              ceremonies that keep them remembered.
+            </p>
+            <Link className="glow-button" href={presentation.cta?.href || '/register'}>
+              {presentation.cta?.label || 'Start your tree'}
+              <Icon name="arrow" size={18} />
+            </Link>
+          </div>
+          <div className="site-footer__columns">
+            {footerColumns.map((column) => (
+              <nav key={column.heading} aria-label={column.heading}>
+                <h2>{column.heading}</h2>
+                <ul>
+                  {column.links.map((link) => (
+                    <li key={`${column.heading}-${link.href}-${link.label}`}>
+                      <Link href={link.href}>{link.label}</Link>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            ))}
+          </div>
+        </div>
+        <div className="site-footer__bottom">
+          <small>{presentation.copyright || `© ${presentation.name}`}</small>
+          <ul className="site-footer__badges" aria-label="Our promises">
+            <li>
+              <Icon name="lock" size={15} /> Private by default
+            </li>
+            <li>
+              <Icon name="shield" size={15} /> Yours to export
+            </li>
+          </ul>
+          <a className="site-footer__top" href="#page-content">
+            Back to top <Icon name="arrow" size={15} />
+          </a>
+        </div>
       </footer>
     </div>
   );

@@ -158,6 +158,7 @@ export async function deleteTreeProfileData(treeId: string) {
     'shradh-settings',
     'reminder-log',
     'photo-details',
+    'person-publicity',
   ] as const)
     await payload.delete({
       collection,
