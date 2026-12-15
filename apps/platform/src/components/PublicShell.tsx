@@ -138,6 +138,7 @@ export function PublicShell({
               {label}
             </Link>
           ))}
+          <Link href="/security">Privacy and ownership</Link>
           <Link href="/contact">Contact</Link>
         </nav>
       </footer>
