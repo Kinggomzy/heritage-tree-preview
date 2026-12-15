@@ -3569,6 +3569,7 @@ textarea:focus-visible {
   border: 2px solid var(--moss);
   box-shadow: 0 0 34px -6px rgb(var(--glow) / 0.7);
 }
+.family-tree .family-tree__card button,
 .workspace .family-tree__card button {
   display: flex;
   flex-direction: column;
