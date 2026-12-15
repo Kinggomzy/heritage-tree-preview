@@ -57,6 +57,8 @@ export async function GET(_request: Request, context: RouteContext) {
     const base = {
       listed: tree.publicListing?.listed === true,
       tagline: tree.publicListing?.tagline ?? '',
+      featured: tree.publicListing?.featured === true,
+      featureRequested: tree.publicListing?.featureRequested === true,
       canList: access.role === 'owner',
       canEdit,
     };
@@ -93,8 +95,13 @@ export async function PATCH(request: Request, context: RouteContext) {
     const body = (await request.json().catch(() => null)) as {
       listed?: unknown;
       tagline?: unknown;
+      requestFeature?: unknown;
     } | null;
-    if (!body || (body.listed !== undefined && typeof body.listed !== 'boolean'))
+    if (
+      !body ||
+      (body.listed !== undefined && typeof body.listed !== 'boolean') ||
+      (body.requestFeature !== undefined && typeof body.requestFeature !== 'boolean')
+    )
       return NextResponse.json({ error: 'Choose whether to list this tree.' }, { status: 422 });
     const tagline = typeof body.tagline === 'string' ? body.tagline.trim() : undefined;
     if (body.tagline !== undefined && (tagline === undefined || tagline.length > 140))
@@ -118,7 +125,8 @@ export async function PATCH(request: Request, context: RouteContext) {
           ...(body.listed === undefined ? {} : { listed: body.listed }),
           ...(tagline === undefined ? {} : { tagline }),
           // Taking a tree off the list also takes it off the homepage.
-          ...(body.listed === false ? { featured: false } : {}),
+          // The platform team decides featuring; the owner can only ask, and only while listed.
+          ...(body.requestFeature === undefined ? {} : { featureRequested: body.requestFeature }),
         },
       },
       overrideAccess: true,
@@ -128,6 +136,8 @@ export async function PATCH(request: Request, context: RouteContext) {
       {
         listed: updated.publicListing?.listed === true,
         tagline: updated.publicListing?.tagline ?? '',
+        featured: updated.publicListing?.featured === true,
+        featureRequested: updated.publicListing?.featureRequested === true,
       },
       { headers: NO_STORE },
     );

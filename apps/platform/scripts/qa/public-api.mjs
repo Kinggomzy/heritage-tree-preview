@@ -105,6 +105,31 @@ shown = await page('demo-heritage');
 check('the hidden person is not in the public page', !named(shown.html, dead));
 check('the chosen living person now is', named(shown.html, living));
 
+const wasFeatured = start.featured === true;
+const asked = (await owner('PATCH', { requestFeature: true })).data;
+// A featured tree has nothing left to ask for, so the request is dropped.
+check(
+  'an owner can ask to be featured',
+  asked.featured === wasFeatured && asked.featureRequested === !wasFeatured,
+);
+check('an editor cannot ask', (await editor('PATCH', { requestFeature: true })).status === 403);
+check(
+  'a bad request value is refused',
+  (await owner('PATCH', { requestFeature: 'yes' })).status === 422,
+);
+check('the request is shown back', (await owner('GET')).data.featureRequested === !wasFeatured);
+check(
+  'withdrawing works',
+  (await owner('PATCH', { requestFeature: false })).data.featureRequested === false,
+);
+await owner('PATCH', { requestFeature: true });
+await owner('PATCH', { listed: false });
+const cleared = (await owner('GET')).data;
+check(
+  'unlisting clears the request and featuring',
+  cleared.featureRequested === false && cleared.featured === false,
+);
+await owner('PATCH', { listed: true });
 await owner('PUT', { handle: dead.handle, level: null });
 await owner('PUT', { handle: living.handle, level: null });
 await owner('PATCH', { listed: false });

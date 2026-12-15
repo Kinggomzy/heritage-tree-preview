@@ -33,8 +33,19 @@ await build({
     'next/image': join(app, 'scripts/static-demo/image.tsx'),
   },
 });
-const css = ['src/app/globals.css', 'src/app/premium.css', 'src/app/heirloom.css', 'src/app/polish.css']
+// Only the sections of the marketing styles the shared-trees showcase uses.
+const marketing = readFileSync(join(app, 'src/app/marketing.css'), 'utf8');
+const showcaseCss =
+  marketing.slice(marketing.indexOf('/* ---------- sections'), marketing.indexOf('.mk-points {')) +
+  marketing.slice(marketing.indexOf('/* ---------- public trees'));
+const css = [
+  'src/app/globals.css',
+  'src/app/premium.css',
+  'src/app/heirloom.css',
+  'src/app/polish.css',
+]
   .map((file) => readFileSync(join(app, file), 'utf8').replace(/@import 'tailwindcss';/, ''))
+  .concat(showcaseCss)
   .join('\n');
 writeFileSync(
   join(out, 'app.css'),
@@ -44,7 +55,8 @@ ${css}
 .static-demo{width:100%;padding:20px clamp(12px,2vw,32px) 60px}
 .static-demo__notice{font-size:13px;color:var(--muted)}
 .static-demo__notice a{color:var(--moss)}\n.static-demo nav[aria-label=Views] button[aria-pressed=false]{background:transparent;color:var(--foreground);border-color:var(--line);box-shadow:none}
-.static-demo__family{max-width:620px;margin:12px 0}\n.static-demo .profile-bar{top:8px}
+.static-demo__family{max-width:620px;margin:12px 0}
+.static-demo__showcase{display:grid;gap:clamp(24px,4vw,48px);margin:20px 0 28px}\n.static-demo .profile-bar{top:8px}
 .static-demo__family select{width:100%}
 .static-demo .archive-breadcrumb{display:none}
 .static-demo main.workspace{padding:0;margin:0;max-width:none}

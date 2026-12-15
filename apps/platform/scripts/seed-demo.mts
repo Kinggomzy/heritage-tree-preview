@@ -306,6 +306,17 @@ try {
           grampsServiceCredentials: saved.credentials,
           grampsSyncToken: saved.syncToken,
           ...(populated ? { limitOverrides: { collaborators: 6 } } : {}),
+          // The populated demo tree is shared and featured so the homepage showcase has content.
+          ...(populated
+            ? {
+                publicListing: {
+                  listed: true,
+                  featured: true,
+                  featuredOrder: 1,
+                  tagline: 'Saraswat Brahmin families of coastal Karnataka, seven generations',
+                },
+              }
+            : {}),
         },
       });
     }

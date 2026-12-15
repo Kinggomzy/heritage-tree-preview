@@ -18,6 +18,8 @@ type Row = {
 type State = {
   listed: boolean;
   tagline: string;
+  featured: boolean;
+  featureRequested: boolean;
   canList: boolean;
   canEdit: boolean;
   people: Row[];
@@ -97,7 +99,29 @@ export function PublicListing({ treeId }: { treeId: string }) {
       'PATCH',
       listed ? 'Your tree is listed.' : 'Your tree is no longer listed.',
     );
-    if (result) setState((current) => current && { ...current, listed, tagline });
+    if (result)
+      setState(
+        (current) =>
+          current && {
+            ...current,
+            listed,
+            tagline,
+            featured: result.featured === true,
+            featureRequested: result.featureRequested === true,
+          },
+      );
+  }
+
+  async function askToFeature(request: boolean) {
+    const result = await save(
+      { requestFeature: request },
+      'PATCH',
+      request ? 'Request sent. We will review it.' : 'Request withdrawn.',
+    );
+    if (result)
+      setState(
+        (current) => current && { ...current, featureRequested: result.featureRequested === true },
+      );
   }
 
   async function choose(row: Row, value: string) {
@@ -187,6 +211,24 @@ export function PublicListing({ treeId }: { treeId: string }) {
               </form>
             ) : (
               <p>Only the tree owner can list or unlist it.</p>
+            )}
+            {state.canList && state.listed && (
+              <p className="archive-inline-actions">
+                {state.featured ? (
+                  <span role="status">Featured on the homepage.</span>
+                ) : state.featureRequested ? (
+                  <>
+                    <span role="status">Waiting for review to be featured on the homepage.</span>
+                    <button type="button" disabled={busy} onClick={() => void askToFeature(false)}>
+                      Withdraw request
+                    </button>
+                  </>
+                ) : (
+                  <button type="button" disabled={busy} onClick={() => void askToFeature(true)}>
+                    Ask to be featured on the homepage
+                  </button>
+                )}
+              </p>
             )}
             {message && (
               <p role="status" className="archive-form-status">

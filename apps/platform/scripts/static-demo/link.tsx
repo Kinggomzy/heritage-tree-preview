@@ -3,6 +3,10 @@ import type { ComponentProps } from 'react';
 
 export function demoHref(href: string): string | null {
   const [path, query = ''] = href.split('?');
+  // Showcase cards link to /trees/<a person in that family>, which opens that family.
+  const shown = path.match(/^\/trees\/([^/]+)$/);
+  if (shown) return `#/tree/${shown[1]}`;
+  if (path === '/trees') return '#/tree/';
   const person = new URLSearchParams(query).get('person') ?? '';
   const profile = path.match(/\/people\/([^/]+)$/);
   if (profile) return `#/profile/${profile[1]}`;
