@@ -614,17 +614,13 @@
   background: var(--foil, linear-gradient(90deg, var(--moss), var(--ember)));
   box-shadow: 0 0 12px rgb(var(--glow) / 0.6);
 }
-.tree-cards,
-.showcase__ranked {
+.tree-cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
   gap: 1rem;
   margin: 0;
   padding: 0;
   list-style: none;
-}
-.showcase__ranked {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
 }
 
 .showcase__slides {
@@ -655,12 +651,33 @@
     grid-auto-columns: calc((100% - 2rem) / 3);
   }
 }
+/* The largest five: one slide on a phone, three on a tablet, all five side by side from a laptop up. */
+@media (min-width: 640px) {
+  .showcase__slides--ranked .showcase__track {
+    grid-auto-columns: calc((100% - 1rem) / 2);
+  }
+}
+@media (min-width: 900px) {
+  .showcase__slides--ranked .showcase__track {
+    grid-auto-columns: calc((100% - 2rem) / 3);
+  }
+}
+@media (min-width: 1280px) {
+  .showcase__slides--ranked .showcase__track {
+    grid-auto-columns: calc((100% - 4rem) / 5);
+  }
+}
+.showcase__stage {
+  position: relative;
+}
 .showcase__controls {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: 0.75rem;
 }
+/* Arrows sit on the left and right edges, over the cards. */
 .showcase__step {
   display: grid;
   place-items: center;
@@ -674,9 +691,28 @@
   cursor: pointer;
   transition:
     background 200ms ease,
-    box-shadow 200ms ease;
+    box-shadow 200ms ease,
+    opacity 200ms ease;
 }
-.showcase__step:hover {
+.showcase__step {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  margin-top: -1.375rem;
+  background: rgb(18 12 31 / 0.82);
+  backdrop-filter: blur(8px);
+}
+.showcase__step--prev {
+  left: -0.5rem;
+}
+.showcase__step--next {
+  right: -0.5rem;
+}
+.showcase__step:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.showcase__step:hover:not(:disabled) {
   background: var(--moss-soft);
   box-shadow: 0 0 22px -4px rgb(var(--glow) / 0.6);
 }
@@ -711,7 +747,6 @@
   box-shadow: 0 0 10px rgb(var(--glow) / 0.7);
 }
 .showcase__play {
-  margin-left: auto;
   border: 0;
   background: none;
   color: var(--muted);
@@ -828,4 +863,38 @@
   transition:
     transform 300ms var(--ease),
     box-shadow 300ms var(--ease);
+}
+
+/* Cards scale with the room they are given, so wide screens get bigger cards, not more empty space. */
+.showcase__track > li,
+.tree-cards > li {
+  container-type: inline-size;
+}
+.tree-card {
+  padding: clamp(1.1rem, 6cqw, 2.2rem);
+  gap: clamp(0.5rem, 2.6cqw, 0.9rem);
+}
+.tree-card__art {
+  max-height: clamp(6rem, 36cqw, 13rem);
+}
+.tree-card h3 {
+  font-size: clamp(1.2rem, 7.2cqw, 2.2rem);
+}
+.tree-card p {
+  font-size: clamp(0.9rem, 4.2cqw, 1.2rem);
+}
+.tree-card__names li {
+  font-size: clamp(0.78rem, 3.5cqw, 1rem);
+}
+.tree-card__foot {
+  font-size: clamp(0.9rem, 4cqw, 1.1rem);
+}
+.tree-card__foot strong {
+  font-size: clamp(1.3rem, 7.5cqw, 2.2rem);
+}
+.tree-card__rank {
+  font-size: clamp(2.4rem, 13cqw, 4.2rem);
+}
+.tree-card__bar {
+  height: clamp(4px, 1.4cqw, 7px);
 }

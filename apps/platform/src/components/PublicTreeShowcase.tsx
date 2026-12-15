@@ -95,13 +95,24 @@ export function PublicTreeCard({
 
 const SLIDE_MS = 6500;
 
-function FeaturedSlideshow({ cards }: { cards: PublicCard[] }) {
+function Slideshow({
+  cards,
+  label,
+  ranked = false,
+  autoplay = false,
+}: {
+  cards: PublicCard[];
+  label: string;
+  ranked?: boolean;
+  autoplay?: boolean;
+}) {
   const track = useRef<HTMLUListElement>(null);
   const [active, setActive] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [held, setHeld] = useState(false);
   const [calm, setCalm] = useState(false);
   const [overflowing, setOverflowing] = useState(false);
+  const top = cards[0]?.named || 1;
 
   const go = useCallback((index: number) => {
     const element = track.current;
@@ -145,7 +156,7 @@ function FeaturedSlideshow({ cards }: { cards: PublicCard[] }) {
   }
 
   useEffect(() => {
-    if (!overflowing || !playing || held || calm) return;
+    if (!autoplay || !overflowing || !playing || held || calm) return;
     const timer = window.setInterval(() => {
       if (document.visibilityState !== 'visible') return;
       const element = track.current;
@@ -154,41 +165,61 @@ function FeaturedSlideshow({ cards }: { cards: PublicCard[] }) {
       go(atEnd ? 0 : Math.min(active + 1, cards.length - 1));
     }, SLIDE_MS);
     return () => window.clearInterval(timer);
-  }, [overflowing, playing, held, calm, active, cards.length, go]);
+  }, [autoplay, overflowing, playing, held, calm, active, cards.length, go]);
 
   return (
     <div
-      className="showcase__slides"
+      className={`showcase__slides${ranked ? ' showcase__slides--ranked' : ''}`}
       role="group"
       aria-roledescription="carousel"
-      aria-label="Featured family trees"
+      aria-label={label}
       onPointerEnter={() => setHeld(true)}
       onPointerLeave={() => setHeld(false)}
       onFocus={() => setHeld(true)}
       onBlur={() => setHeld(false)}
     >
-      <ul className="showcase__track" ref={track} onScroll={onScroll} tabIndex={-1}>
-        {cards.map((card, index) => (
-          <li
-            key={card.slug}
-            role="group"
-            aria-roledescription="slide"
-            aria-label={`${index + 1} of ${cards.length}`}
-          >
-            <PublicTreeCard card={card} />
-          </li>
-        ))}
-      </ul>
+      <div className="showcase__stage">
+        <ul className="showcase__track" ref={track} onScroll={onScroll} tabIndex={-1}>
+          {cards.map((card, index) => (
+            <li
+              key={card.slug}
+              role="group"
+              aria-roledescription="slide"
+              aria-label={`${index + 1} of ${cards.length}`}
+            >
+              <PublicTreeCard
+                card={card}
+                rank={ranked ? index + 1 : undefined}
+                share={ranked ? card.named / top : undefined}
+              />
+            </li>
+          ))}
+        </ul>
+        {overflowing && (
+          <>
+            <button
+              type="button"
+              className="showcase__step showcase__step--prev"
+              aria-label="Previous tree"
+              disabled={active <= 0}
+              onClick={() => go(Math.max(0, active - 1))}
+            >
+              <Icon name="arrow" size={20} style={{ transform: 'rotate(180deg)' }} />
+            </button>
+            <button
+              type="button"
+              className="showcase__step showcase__step--next"
+              aria-label="Next tree"
+              disabled={active >= cards.length - 1}
+              onClick={() => go(Math.min(cards.length - 1, active + 1))}
+            >
+              <Icon name="arrow" size={20} />
+            </button>
+          </>
+        )}
+      </div>
       {overflowing && (
         <div className="showcase__controls">
-          <button
-            type="button"
-            className="showcase__step"
-            aria-label="Previous tree"
-            onClick={() => go(Math.max(0, active - 1))}
-          >
-            <Icon name="arrow" size={18} style={{ transform: 'rotate(180deg)' }} />
-          </button>
           <div className="showcase__dots">
             {cards.map((card, index) => (
               <button
@@ -200,22 +231,16 @@ function FeaturedSlideshow({ cards }: { cards: PublicCard[] }) {
               />
             ))}
           </div>
-          <button
-            type="button"
-            className="showcase__step"
-            aria-label="Next tree"
-            onClick={() => go(Math.min(cards.length - 1, active + 1))}
-          >
-            <Icon name="arrow" size={18} />
-          </button>
-          <button
-            type="button"
-            className="showcase__play"
-            aria-pressed={!playing}
-            onClick={() => setPlaying((value) => !value)}
-          >
-            {playing && !calm ? 'Pause slideshow' : 'Play slideshow'}
-          </button>
+          {autoplay && (
+            <button
+              type="button"
+              className="showcase__play"
+              aria-pressed={!playing}
+              onClick={() => setPlaying((value) => !value)}
+            >
+              {playing && !calm ? 'Pause slideshow' : 'Play slideshow'}
+            </button>
+          )}
         </div>
       )}
     </div>
@@ -230,7 +255,6 @@ export function PublicTreeShowcase({
   biggest: PublicCard[];
 }) {
   if (!featured.length && !biggest.length) return null;
-  const top = biggest[0]?.named || 1;
   return (
     <>
       {featured.length > 0 && (
@@ -242,7 +266,7 @@ export function PublicTreeShowcase({
               chose.
             </p>
           </div>
-          <FeaturedSlideshow cards={featured} />
+          <Slideshow cards={featured} label="Featured family trees" autoplay />
         </section>
       )}
       {biggest.length > 0 && (
@@ -251,13 +275,7 @@ export function PublicTreeShowcase({
             <h2 id="biggest-title">The largest trees</h2>
             <p>Ranked by the people each family has chosen to show by name.</p>
           </div>
-          <ol className="showcase__ranked">
-            {biggest.map((card, index) => (
-              <li key={card.slug}>
-                <PublicTreeCard card={card} rank={index + 1} share={card.named / top} />
-              </li>
-            ))}
-          </ol>
+          <Slideshow cards={biggest} label="The largest family trees" ranked />
           <p className="mk-prose">
             <Link href="/trees">Browse every shared tree</Link>
           </p>
