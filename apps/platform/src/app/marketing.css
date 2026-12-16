@@ -779,6 +779,11 @@
 .public-tree {
   min-width: 0;
 }
+/* Wears the workspace look (controls, buttons) without its page-level width and padding. */
+.public-tree.workspace {
+  width: 100%;
+  padding: 0;
+}
 .public-notice {
   display: grid;
   grid-template-columns: auto 1fr;

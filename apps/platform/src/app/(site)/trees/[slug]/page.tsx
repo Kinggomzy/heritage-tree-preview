@@ -40,7 +40,7 @@ export default async function PublicTreePage({ params }: Props) {
           {tree.surnames.length > 0 && <li>{tree.surnames.join(', ')}</li>}
         </ul>
       </header>
-      <section className="public-tree" aria-label="Family tree">
+      <section className="public-tree workspace archive-workspace" aria-label="Family tree">
         <PublicTreeView people={tree.people} families={tree.families} />
       </section>
       <aside className="public-notice glow-card" data-glow>

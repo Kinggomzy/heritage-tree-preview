@@ -9,9 +9,11 @@ import { LineageDirectory } from '@/components/LineageDirectory';
 import { PersonProfile } from '@/components/PersonProfile';
 import { RelativeFinder } from '@/components/RelativeFinder';
 import { bestStart } from '@/components/useFamilyData';
-import { PublicTreeShowcase } from '@/components/PublicTreeShowcase';
-import { topSurnames } from '@/lib/public-trees/redact';
-import { TREES, profilePhotos, random, treeOf } from './generate';
+import { AmbientEffects } from '@/components/AmbientEffects';
+import { PublicShell } from '@/components/PublicShell';
+import { SitePage } from './site';
+import { usePathname } from './stubs/navigation';
+import { TREES, profilePhotos, treeOf } from './generate';
 
 const TOTAL = TREES.reduce((sum, tree) => sum + tree.people.length, 0);
 const starts = new Map<string, string>();
@@ -35,25 +37,6 @@ function portraits(tree: (typeof TREES)[number]) {
   portraitsOf.set(tree.id, found);
   return found;
 }
-
-/**
- * Every demo family counts as shared. The largest five are ranked by size and five others are
- * drawn at random, the same way each time, to stand in for the ones the platform team features.
- */
-const SHARED = TREES.map((tree) => ({
-  slug: startOf(tree),
-  name: tree.name,
-  tagline: tree.tradition.title,
-  named: tree.people.length,
-  surnames: topSurnames(tree.people.map((person) => ({ ...person, private: false })) as never),
-  featured: false,
-}));
-const BIGGEST = [...SHARED].sort((a, b) => b.named - a.named).slice(0, 5);
-const draw = random('featured-families');
-const FEATURED = SHARED.map((card) => ({ card, key: draw() }))
-  .sort((a, b) => a.key - b.key)
-  .slice(0, 5)
-  .map(({ card }) => ({ ...card, featured: true }));
 
 const VIEWS = [
   ['tree', 'Family tree', 'See your ', 'family tree.'],
@@ -101,12 +84,9 @@ function Demo() {
       <p className="static-demo__notice">
         Interactive preview: {TREES.length} fictional families and {TOTAL.toLocaleString('en')}{' '}
         profiles. Edits and likes stay in this tab. Sign-in, privacy between members and uploads
-        need the full platform:{' '}
+        need the full platform. <a href="#/">Back to the site</a> ·{' '}
         <a href="https://github.com/Kinggomzy/heritage-tree-preview">source and setup</a>.
       </p>
-      <div className="static-demo__showcase">
-        <PublicTreeShowcase featured={FEATURED} biggest={BIGGEST} />
-      </div>
       <div className="auth-field static-demo__family">
         <label htmlFor="demo-family">Family tree</label>
         <select
@@ -152,4 +132,19 @@ function Demo() {
   );
 }
 
-createRoot(document.getElementById('root')!).render(<Demo />);
+const APP_VIEWS = new Set(VIEWS.map(([key]) => key));
+
+function Root() {
+  const path = usePathname();
+  const first = path.split('/')[1] ?? '';
+  return (
+    <>
+      <AmbientEffects />
+      <PublicShell presentation={{ name: 'Genealogy Platform' }}>
+        {APP_VIEWS.has(first as View) ? <Demo /> : <SitePage path={path} />}
+      </PublicShell>
+    </>
+  );
+}
+
+createRoot(document.getElementById('root')!).render(<Root />);

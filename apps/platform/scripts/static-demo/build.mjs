@@ -18,7 +18,22 @@ const { build } = await import(
 );
 
 mkdirSync(out, { recursive: true });
+const stubs = join(app, 'scripts/static-demo/stubs');
+/** Points the site's server-only modules at small stand-ins, so its real pages run in a browser. */
+const standIns = {
+  name: 'preview-stand-ins',
+  setup(b) {
+    const to = (filter, path) => b.onResolve({ filter }, () => ({ path: join(stubs, path) }));
+    to(/(^|\/)payload\.config$/, 'payload.ts');
+    to(/^payload$/, 'payload.ts');
+    to(/^@\/lib\/cms\/page$/, 'cms-page.ts');
+    to(/^@\/components\/CmsRichText$/, 'rich-text.tsx');
+    to(/^@\/lib\/public-trees\/load$/, 'trees-load.ts');
+    to(/^next\/navigation$/, 'navigation.ts');
+  },
+};
 await build({
+  plugins: [standIns],
   entryPoints: [join(app, 'scripts/static-demo/main.tsx')],
   outfile: join(out, 'app.js'),
   bundle: true,
@@ -33,23 +48,18 @@ await build({
     'next/image': join(app, 'scripts/static-demo/image.tsx'),
   },
 });
-// Only the sections of the marketing styles the shared-trees showcase uses.
-const marketing = readFileSync(join(app, 'src/app/marketing.css'), 'utf8');
-const showcaseCss =
-  marketing.slice(marketing.indexOf('/* ---------- sections'), marketing.indexOf('.mk-points {')) +
-  marketing.slice(marketing.indexOf('/* ---------- public trees'));
 const css = [
   'src/app/globals.css',
   'src/app/premium.css',
   'src/app/heirloom.css',
   'src/app/polish.css',
+  'src/app/marketing.css',
 ]
   .map((file) => readFileSync(join(app, file), 'utf8').replace(/@import 'tailwindcss';/, ''))
-  .concat(showcaseCss)
   .join('\n');
 writeFileSync(
   join(out, 'app.css'),
-  `*,*::before,*::after{box-sizing:border-box}body{margin:0}
+  `*,*::before,*::after{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;flex-direction:column}
 :root{--font-display:'Marcellus';--font-body:'Figtree'}
 ${css}
 .static-demo{width:100%;padding:20px clamp(12px,2vw,32px) 60px}
@@ -69,12 +79,12 @@ writeFileSync(
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Heritage Tree — interactive preview</title>
+<title>Genealogy Platform — interactive preview</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Figtree:wght@400..800&display=swap">
 <link rel="stylesheet" href="app.css">
 </head>
-<body>
+<body class="min-h-full flex flex-col">
 <div id="root"></div>
 <script src="app.js"></script>
 </body>

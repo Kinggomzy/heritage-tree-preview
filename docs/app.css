@@ -1,4 +1,4 @@
-*,*::before,*::after{box-sizing:border-box}body{margin:0}
+*,*::before,*::after{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;flex-direction:column}
 :root{--font-display:'Marcellus';--font-body:'Figtree'}
 
 
@@ -5143,6 +5143,58 @@ aside.archive-start > * + * {
   padding-block: 0;
 }
 
+/* Marketing pages: home extras, features, about and security. Loaded last. */
+
+.mk,
+.home {
+  --mk-gap: clamp(3rem, 7vw, 5.5rem);
+}
+.mk {
+  display: grid;
+  gap: var(--mk-gap);
+  width: calc(100% - 2 * var(--gutter, 1.5rem));
+  margin-inline: auto;
+  padding-block: clamp(1.5rem, 4vw, 3.5rem) 3rem;
+}
+.home > section {
+  width: calc(100% - 2 * var(--gutter, 1.5rem));
+}
+.home {
+  gap: var(--mk-gap);
+}
+
+/* ---------- page hero ---------- */
+.mk-hero {
+  display: grid;
+  gap: 1.1rem;
+  max-width: 56rem;
+  padding-top: clamp(0.5rem, 3vw, 2.5rem);
+}
+.mk-hero__title {
+  margin: 0;
+  font-size: clamp(2.5rem, 6vw, 4.8rem);
+  line-height: 1.04;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  background-image: linear-gradient(115deg, #fff8e8 25%, #e6c17a 62%, #e9a0a8);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.mk-hero__lead {
+  max-width: 44rem;
+  margin: 0;
+  color: var(--muted);
+  font-size: clamp(1.05rem, 1.6vw, 1.25rem);
+  line-height: 1.6;
+}
+.mk-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  margin-top: 0.75rem;
+}
+
 /* ---------- sections ---------- */
 .mk-band {
   display: grid;
@@ -5176,6 +5228,423 @@ aside.archive-start > * + * {
 }
 .mk-prose a {
   color: var(--moss);
+}
+
+.mk-points {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mk-points li {
+  display: grid;
+  align-content: start;
+  gap: 0.7rem;
+  padding: clamp(1.25rem, 2.2vw, 1.75rem);
+}
+.mk-points h3 {
+  margin: 0.4rem 0 0;
+  font-size: 1.3rem;
+  font-weight: 400;
+}
+.mk-points p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.65;
+}
+.mk-points__icon {
+  display: grid;
+  place-items: center;
+  width: 3.2rem;
+  height: 3.2rem;
+  border-radius: var(--radius-tile, 14px);
+  color: var(--moss);
+  background: var(--moss-soft);
+  box-shadow: 0 0 26px -6px rgb(var(--glow) / 0.5);
+}
+
+.mk-checks {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mk-checks li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: 0.75rem;
+  line-height: 1.55;
+}
+.mk-checks svg {
+  margin-top: 0.15rem;
+  color: var(--moss);
+}
+
+/* ---------- copy beside a picture ---------- */
+.mk-split {
+  display: grid;
+  align-items: center;
+  gap: clamp(1.5rem, 4vw, 3.5rem);
+}
+.mk-split__copy {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 1.1rem;
+  max-width: 40rem;
+}
+.mk-split__art {
+  display: grid;
+  place-items: center;
+  min-height: 15rem;
+  padding: clamp(1.5rem, 3vw, 2.5rem);
+}
+@media (min-width: 900px) {
+  .mk-split {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  }
+  .mk-split--flip .mk-split__copy {
+    order: 2;
+  }
+}
+
+/* sample reminder card */
+.mk-sample {
+  display: grid;
+  gap: 0.5rem;
+  width: 100%;
+  max-width: 24rem;
+}
+.mk-sample small {
+  color: var(--muted);
+}
+.mk-sample strong {
+  color: var(--moss);
+  font-size: 0.95rem;
+}
+.mk-sample__name {
+  font-family: var(--font-display-stack);
+  font-size: 2rem;
+  line-height: 1.1;
+}
+.mk-sample p {
+  margin: 0;
+  color: var(--muted);
+}
+.mk-sample ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.mk-sample li {
+  padding: 0.35rem 0.8rem;
+  border: 1px solid rgb(230 193 122 / 0.35);
+  border-radius: var(--radius-pill, 999px);
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.mk-sample li span {
+  margin-right: 0.35rem;
+  color: var(--foreground);
+}
+
+/* ---------- three links ---------- */
+.mk-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 1rem;
+}
+.mk-pair__card {
+  display: grid;
+  gap: 0.6rem;
+  padding: 1.5rem;
+  color: var(--foreground);
+  text-decoration: none;
+}
+.mk-pair__card h2 {
+  margin: 0.5rem 0 0;
+  font-size: 1.35rem;
+  font-weight: 400;
+}
+.mk-pair__card p {
+  margin: 0;
+  color: var(--muted);
+}
+
+/* ---------- home details ---------- */
+.bento-card p {
+  margin: 0.4rem 0 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+.home-steps li p {
+  margin: 0.35rem 0 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+.mk-faq {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+.mk-faq__item {
+  padding: 1.1rem 1.4rem;
+}
+.mk-faq__item summary {
+  cursor: pointer;
+  font-weight: 650;
+  line-height: 1.4;
+}
+.mk-faq__item p {
+  margin: 0.8rem 0 0;
+  color: var(--muted);
+  line-height: 1.65;
+}
+
+/* ---------- closing call to action ---------- */
+.mk-cta {
+  width: 100%;
+}
+.mk-cta__inner {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  padding-inline: 1.5rem;
+  text-align: center;
+}
+.mk-cta__inner p {
+  max-width: 34rem;
+}
+.mk-cta .mk-hero__actions {
+  justify-content: center;
+}
+.mk .home-final {
+  width: 100%;
+}
+
+/* ---------- motion ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .mk-hero,
+  .mk > *,
+  .home > section {
+    animation: none;
+  }
+  @supports (animation-timeline: view()) {
+    .mk-band,
+    .mk-split,
+    .mk-pair,
+    .home-bento,
+    .home-steps,
+    .mk-cta {
+      animation: surface linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
+    }
+  }
+  .mk-points li,
+  .mk-faq__item,
+  .mk-pair__card {
+    transition:
+      transform 280ms var(--ease),
+      box-shadow 280ms var(--ease);
+  }
+}
+@media (hover: hover) {
+  .mk-points li:hover,
+  .mk-pair__card:hover {
+    transform: translateY(-3px);
+  }
+}
+
+@media (max-width: 899px) {
+  .bento-card--wide {
+    grid-column: span 2;
+  }
+}
+
+/* ---------- footer ---------- */
+.public-shell .site-footer {
+  position: relative;
+  margin-top: clamp(3rem, 8vw, 6rem);
+  padding: clamp(2.5rem, 6vw, 4.5rem) var(--gutter, 1.5rem) 1.5rem;
+  overflow: hidden;
+  border-top: 0;
+  background:
+    radial-gradient(60rem 22rem at 15% 0%, rgb(var(--glow) / 0.13), transparent 70%),
+    radial-gradient(
+      50rem 20rem at 90% 100%,
+      rgb(var(--peacock-rgb, 60 160 170) / 0.1),
+      transparent 70%
+    ),
+    linear-gradient(180deg, transparent, #0d0818 40%);
+}
+/* a thread of zari gold along the top edge */
+.site-footer::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgb(230 193 122 / 0.7) 20%,
+    rgb(233 160 168 / 0.6) 55%,
+    rgb(230 193 122 / 0.7) 80%,
+    transparent
+  );
+}
+.site-footer__glow {
+  position: absolute;
+  inset: 0 20% auto;
+  height: 6rem;
+  background: radial-gradient(closest-side, rgb(var(--glow) / 0.35), transparent);
+  filter: blur(26px);
+  opacity: 0.6;
+  pointer-events: none;
+}
+.site-footer__main {
+  position: relative;
+  display: grid;
+  gap: clamp(2rem, 5vw, 4rem);
+}
+@media (min-width: 960px) {
+  .site-footer__main {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 2fr);
+  }
+}
+.site-footer__brand {
+  display: grid;
+  justify-items: start;
+  gap: 1.1rem;
+  max-width: 28rem;
+}
+.site-footer__name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  color: var(--foreground);
+  font-family: var(--font-display-stack);
+  font-size: 1.6rem;
+  text-decoration: none;
+}
+.site-footer__brand p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.7;
+}
+.site-footer__columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 2rem 1.5rem;
+}
+.site-footer h2 {
+  margin: 0 0 1rem;
+  color: var(--moss);
+  font-family: var(--font-display-stack);
+  font-size: 1.15rem;
+  font-weight: 400;
+}
+.site-footer ul {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.site-footer__columns a {
+  display: inline-block;
+  padding-block: 0.3rem;
+  color: var(--muted);
+  text-decoration: none;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+  transition:
+    color 200ms ease,
+    background-size 280ms var(--ease);
+}
+.site-footer__columns a:hover,
+.site-footer__columns a:focus-visible {
+  color: var(--foreground);
+  background-size: 100% 1px;
+}
+.site-footer__bottom {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  margin-top: clamp(2rem, 5vw, 3.5rem);
+  padding-top: 1.25rem;
+  border-top: 1px solid rgb(255 255 255 / 0.08);
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.site-footer__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.site-footer__badges li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.8rem;
+  border: 1px solid rgb(230 193 122 / 0.3);
+  border-radius: var(--radius-pill, 999px);
+}
+.site-footer__badges svg {
+  color: var(--moss);
+}
+.site-footer__top {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--muted);
+  text-decoration: none;
+}
+.site-footer__top svg {
+  transform: rotate(-90deg);
+}
+.site-footer__top:hover {
+  color: var(--foreground);
+}
+.site-footer__brand {
+  align-content: start;
+}
+.site-footer__brand .glow-button {
+  align-self: start;
+  min-height: 0;
+}
+@media (min-width: 700px) {
+  .site-footer__columns {
+    grid-template-columns: minmax(7rem, 0.7fr) minmax(7rem, 0.7fr) minmax(14rem, 1.6fr);
+  }
+}
+.site-footer__bottom {
+  align-items: center;
+}
+.site-footer__badges li {
+  white-space: nowrap;
+}
+
+/* Gradient-filled headings are clipped to their box, so descenders (g, y, p) need room below. */
+.home-hero__title,
+.mk-hero__title,
+.plans-page__title,
+.auth-card h1 {
+  padding-block: 0.08em 0.22em;
+  margin-bottom: -0.12em;
 }
 
 /* ---------- public trees ---------- */
@@ -5454,6 +5923,11 @@ aside.archive-start > * + * {
 }
 .public-tree {
   min-width: 0;
+}
+/* Wears the workspace look (controls, buttons) without its page-level width and padding. */
+.public-tree.workspace {
+  width: 100%;
+  padding: 0;
 }
 .public-notice {
   display: grid;
