@@ -6,7 +6,10 @@ import { Icon } from '@/components/icons';
 import { loadPublicTree } from '@/lib/public-trees/load';
 
 export const dynamic = 'force-dynamic';
-type Props = { params: Promise<{ slug: string }> };
+type Props = {
+  params: Promise<{ slug: string }>;
+  searchParams?: Promise<{ person?: string }>;
+};
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const tree = await loadPublicTree((await params).slug);
@@ -17,7 +20,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function PublicTreePage({ params }: Props) {
+export default async function PublicTreePage({ params, searchParams }: Props) {
+  const start = (await searchParams)?.person;
   const tree = await loadPublicTree((await params).slug);
   if (!tree) notFound();
   const members = tree.people.length - tree.named;
@@ -41,7 +45,12 @@ export default async function PublicTreePage({ params }: Props) {
         </ul>
       </header>
       <section className="public-tree workspace archive-workspace" aria-label="Family tree">
-        <PublicTreeView people={tree.people} families={tree.families} />
+        <PublicTreeView
+          slug={tree.slug}
+          people={tree.people}
+          families={tree.families}
+          start={start}
+        />
       </section>
       <aside className="public-notice glow-card" data-glow>
         <Icon name="lock" size={22} />

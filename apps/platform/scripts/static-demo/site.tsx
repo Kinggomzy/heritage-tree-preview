@@ -5,6 +5,7 @@ import FeaturesPage from '../../src/app/(site)/features/page';
 import AboutPage from '../../src/app/(site)/about/page';
 import SecurityPage from '../../src/app/(site)/security/page';
 import TreesPage from '../../src/app/(site)/trees/page';
+import PublicPersonPage from '../../src/app/(site)/trees/[slug]/people/[handle]/page';
 import PublicTreePage from '../../src/app/(site)/trees/[slug]/page';
 import { PageHero } from '@/components/Marketing';
 import { NotFoundSignal } from './stubs/navigation';
@@ -35,8 +36,19 @@ async function render(path: string): Promise<ReactElement> {
     if (path === '/about') return await AboutPage();
     if (path === '/security') return SecurityPage();
     if (path === '/trees') return await TreesPage();
+    const person = path.match(/^\/trees\/([^/]+)\/people\/([^/]+)$/);
+    if (person)
+      return await PublicPersonPage({
+        params: Promise.resolve({ slug: person[1]!, handle: person[2]! }),
+      });
     const tree = path.match(/^\/trees\/([^/]+)$/);
-    if (tree) return await PublicTreePage({ params: Promise.resolve({ slug: tree[1]! }) });
+    if (tree) {
+      const query = new URLSearchParams(window.location.hash.split('?')[1] ?? '');
+      return await PublicTreePage({
+        params: Promise.resolve({ slug: tree[1]! }),
+        searchParams: Promise.resolve({ person: query.get('person') ?? undefined }),
+      });
+    }
   } catch (error) {
     if (!(error instanceof NotFoundSignal)) throw error;
   }

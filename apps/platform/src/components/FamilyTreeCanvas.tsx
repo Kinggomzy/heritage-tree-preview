@@ -22,7 +22,8 @@ export function FamilyTreeCanvas({
   families: KinFamily[];
   focus: string;
   onFocus: (handle: string) => void;
-  profileHref?: (handle: string) => string;
+  /** Where a person's page is; no address means no link, as for people shown as private members. */
+  profileHref?: (handle: string) => string | undefined;
   /** Picture address for each person who has one. */
   portraits?: Record<string, string>;
 }) {
@@ -216,7 +217,7 @@ export function FamilyTreeCanvas({
                         </bdi>
                       </small>
                     </button>
-                    {profileHref && (
+                    {profileHref?.(card.handle) && (
                       <a href={profileHref(card.handle)} aria-label={`Open ${name}’s profile`}>
                         ↗
                       </a>

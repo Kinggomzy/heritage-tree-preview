@@ -84,7 +84,12 @@ check(
 check('a deceased person shows by name by default', named(shown.html, dead));
 check('a living person shows only as a private member by default', !named(shown.html, living));
 check('private members are present', shown.html.includes('Private member'));
+const personPage = async (p) =>
+  (await fetch(`${BASE}/trees/demo-heritage/people/${p.handle}`)).status;
+check('a person shown by name has a page', (await personPage(dead)) === 200);
+check('a private member has no page', (await personPage(living)) === 404);
 await owner('PUT', { handle: dead.handle, level: 'hidden' });
+check('a hidden person has no page', (await personPage(dead)) === 404);
 const after = (await owner('GET')).data.people.find((p) => p.handle === dead.handle);
 check('hiding is saved', after.chosen === 'hidden' && after.shown === 'hidden');
 await owner('PUT', { handle: living.handle, level: 'public' });

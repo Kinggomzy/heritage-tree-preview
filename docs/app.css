@@ -6049,6 +6049,53 @@ aside.archive-start > * + * {
   height: clamp(4px, 1.4cqw, 7px);
 }
 
+/* a person on a public tree */
+.public-crumbs {
+  margin: 0 0 0.75rem;
+  color: var(--muted);
+}
+.public-crumbs a {
+  color: var(--moss);
+}
+.public-kin {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 1rem;
+}
+.public-kin__group {
+  padding: 1.25rem 1.4rem;
+}
+.public-kin__group h2 {
+  margin: 0 0 0.6rem;
+  font-size: 1.2rem;
+  font-weight: 400;
+}
+.public-kin__group ul {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.public-kin__group li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.6rem;
+}
+.public-kin__group a {
+  color: var(--foreground);
+  text-decoration-color: rgb(230 193 122 / 0.5);
+  text-underline-offset: 3px;
+}
+.public-kin__group a:hover {
+  color: var(--moss);
+}
+.public-kin__group small,
+.public-kin__group li > span {
+  color: var(--muted);
+}
+
 .static-demo{width:100%;padding:20px clamp(12px,2vw,32px) 60px}
 .static-demo__notice{font-size:13px;color:var(--muted)}
 .static-demo__notice a{color:var(--moss)}

@@ -5,15 +5,38 @@ import { FamilyTreeCanvas } from '@/components/FamilyTreeCanvas';
 import { bestStart } from '@/components/useFamilyData';
 import type { KinFamily, KinPerson } from '@/lib/kinship';
 
+type Shown = KinPerson & { placeholder?: boolean };
+
 export function PublicTreeView({
+  slug,
   people,
   families,
+  start,
 }: {
-  people: KinPerson[];
+  slug: string;
+  people: Shown[];
   families: KinFamily[];
+  /** Opens the tree on this person, when they are in it. */
+  start?: string;
 }) {
   const [focus, setFocus] = useState(() =>
-    bestStart(people, families, (person) => !(person as { placeholder?: boolean }).placeholder),
+    start && people.some((person) => person.handle === start)
+      ? start
+      : bestStart(people, families, (person) => !(person as Shown).placeholder),
   );
-  return <FamilyTreeCanvas people={people} families={families} focus={focus} onFocus={setFocus} />;
+  const named = new Set(people.filter((person) => !person.placeholder).map((p) => p.handle));
+  return (
+    <FamilyTreeCanvas
+      people={people}
+      families={families}
+      focus={focus}
+      onFocus={setFocus}
+      // People shown as private members have no page; everyone shown by name does.
+      profileHref={(handle) =>
+        named.has(handle)
+          ? `/trees/${encodeURIComponent(slug)}/people/${encodeURIComponent(handle)}`
+          : undefined
+      }
+    />
+  );
 }
